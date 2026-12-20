@@ -1,0 +1,431 @@
+{
+  "_doc": "Modèles de directives. Variables entre accolades remplies par le générateur. dayTypes : discovery, planned, plannedWithHistory, rest, comeback. Le niveau minimal débloque les types de quêtes.",
+  "texts": {
+    "weakestStat": "Cible {stat}, ta statistique la plus basse",
+    "unmeasuredStat": "Cible {stat}, pas encore mesurée",
+    "sinceDays": "il y a {days} j",
+    "sinceNever": "jamais",
+    "separator": " · "
+  },
+  "daily": [
+    {
+      "id": "seance.terminer",
+      "type": "training",
+      "slots": ["main"],
+      "dayTypes": ["planned", "plannedWithHistory"],
+      "stats": ["CON"],
+      "minLevel": 1,
+      "minutes": 45,
+      "sessionBound": true,
+      "penaltyEligible": false,
+      "build": { "kind": "finishSession", "minSets": 6 },
+      "text": {
+        "title": "Séance du jour",
+        "condition": "Termine une séance d'au moins {minSets} séries de travail.",
+        "reason": "Jour d'entraînement prévu au planning."
+      }
+    },
+    {
+      "id": "seance.premiere",
+      "type": "training",
+      "slots": ["main", "secondary"],
+      "dayTypes": ["discovery"],
+      "stats": ["CON", "FOR"],
+      "minLevel": 1,
+      "minutes": 40,
+      "sessionBound": true,
+      "penaltyEligible": false,
+      "build": { "kind": "finishSession", "minSets": 3 },
+      "text": {
+        "title": "Première trace",
+        "condition": "Enregistre une séance, même courte : {minSets} séries de travail suffisent.",
+        "reason": "Aucune séance au journal pour l'instant."
+      }
+    },
+    {
+      "id": "seance.reprise",
+      "type": "training",
+      "slots": ["main"],
+      "dayTypes": ["comeback"],
+      "stats": ["CON"],
+      "minLevel": 1,
+      "minutes": 30,
+      "sessionBound": true,
+      "penaltyEligible": false,
+      "build": { "kind": "finishSession", "minSets": 4 },
+      "text": {
+        "title": "Reprise",
+        "condition": "Une séance courte de {minSets} séries de travail, sans chercher de record.",
+        "reason": "Retour après une coupure : on reprend le fil, sans rattrapage."
+      }
+    },
+    {
+      "id": "groupe.series",
+      "type": "training",
+      "slots": ["main", "secondary"],
+      "dayTypes": ["planned", "plannedWithHistory"],
+      "stats": ["END"],
+      "minLevel": 1,
+      "minutes": 25,
+      "sessionBound": true,
+      "penaltyEligible": false,
+      "build": { "kind": "groupSets", "sets": 4 },
+      "text": {
+        "title": "{Group}",
+        "condition": "Fais {sets} séries de travail pour {group}.",
+        "reason": "Dernier travail {groupOf} : {since}."
+      }
+    },
+    {
+      "id": "exercice.repetitions",
+      "type": "training",
+      "slots": ["secondary", "optional"],
+      "dayTypes": ["planned", "plannedWithHistory"],
+      "stats": ["END"],
+      "minLevel": 2,
+      "minutes": 20,
+      "sessionBound": true,
+      "penaltyEligible": false,
+      "build": { "kind": "exerciseReps", "sets": 3, "defaultReps": 8 },
+      "text": {
+        "title": "Volume ciblé",
+        "condition": "Cumule {reps} répétitions de travail sur {exercise}.",
+        "reason": "Dernier travail des groupes sollicités : {since}."
+      }
+    },
+    {
+      "id": "comparaison.egaler",
+      "type": "comparison",
+      "slots": ["secondary"],
+      "dayTypes": ["plannedWithHistory"],
+      "stats": ["FOR"],
+      "minLevel": 2,
+      "minutes": 5,
+      "sessionBound": true,
+      "penaltyEligible": false,
+      "build": { "kind": "matchPrevious" },
+      "text": {
+        "title": "Égaler la dernière fois",
+        "condition": "Égale ou dépasse {load} × {reps} sur {exercise}.",
+        "reason": "Référence : ta dernière séance sur cet exercice, charge déjà réalisée."
+      }
+    },
+    {
+      "id": "comparaison.une-rep",
+      "type": "comparison",
+      "slots": ["secondary", "optional"],
+      "dayTypes": ["plannedWithHistory"],
+      "stats": ["FOR"],
+      "minLevel": 3,
+      "minutes": 5,
+      "sessionBound": true,
+      "penaltyEligible": false,
+      "build": { "kind": "oneMoreRep" },
+      "text": {
+        "title": "Une de plus",
+        "condition": "{reps} répétitions à {load} sur {exercise}, une de plus que la dernière fois.",
+        "reason": "Même charge que la dernière fois ({previousReps} répétitions) : seule une répétition change."
+      }
+    },
+    {
+      "id": "mesure.classee",
+      "type": "training",
+      "slots": ["main", "secondary"],
+      "dayTypes": ["discovery", "planned", "plannedWithHistory"],
+      "stats": ["FOR"],
+      "minLevel": 1,
+      "minutes": 10,
+      "sessionBound": true,
+      "penaltyEligible": false,
+      "build": { "kind": "rankedSet" },
+      "text": {
+        "title": "Mesure",
+        "condition": "Une série de travail de 1 à 10 répétitions sur {exercise}.",
+        "reason": "Elle alimente le score de rang de ce mouvement, sans tester de maximum."
+      }
+    },
+    {
+      "id": "seance.cadence",
+      "type": "training",
+      "slots": ["secondary", "optional"],
+      "dayTypes": ["plannedWithHistory"],
+      "stats": ["VIT"],
+      "minLevel": 4,
+      "minutes": 50,
+      "sessionBound": true,
+      "penaltyEligible": false,
+      "build": { "kind": "density", "maxMinutes": 50, "minSets": 12 },
+      "text": {
+        "title": "Cadence",
+        "condition": "Boucle une séance de {sets} séries de travail en moins de {minutes} min.",
+        "reason": "Elle mesure la densité de travail, pas la charge."
+      }
+    },
+    {
+      "id": "cardio.minutes",
+      "type": "training",
+      "slots": ["secondary", "optional"],
+      "dayTypes": ["planned", "plannedWithHistory"],
+      "stats": ["VIT"],
+      "minLevel": 1,
+      "minutes": 20,
+      "sessionBound": false,
+      "penaltyEligible": false,
+      "build": { "kind": "cardio", "minutes": 20 },
+      "text": {
+        "title": "Souffle",
+        "condition": "{minutes} min de cardio à allure confortable ({exercise}).",
+        "reason": "VIT dépend aussi du travail cardio ; le rang, jamais."
+      }
+    },
+    {
+      "id": "echauffement",
+      "type": "habit",
+      "slots": ["optional"],
+      "dayTypes": ["planned", "plannedWithHistory", "comeback"],
+      "stats": ["CON"],
+      "minLevel": 1,
+      "minutes": 5,
+      "sessionBound": true,
+      "penaltyEligible": false,
+      "build": { "kind": "warmup", "count": 2 },
+      "text": {
+        "title": "Mise en route",
+        "condition": "Fais {count} séries d'échauffement avant ta première série de travail.",
+        "reason": "L'échauffement est noté au journal, hors calcul du rang."
+      }
+    },
+    {
+      "id": "seance.ressenti",
+      "type": "habit",
+      "slots": ["optional"],
+      "dayTypes": ["discovery", "planned", "plannedWithHistory", "comeback"],
+      "stats": ["CON"],
+      "minLevel": 1,
+      "minutes": 2,
+      "sessionBound": true,
+      "penaltyEligible": false,
+      "build": { "kind": "feeling" },
+      "text": {
+        "title": "Ressenti",
+        "condition": "Note ton ressenti à la fin de la séance.",
+        "reason": "Le journal garde ce que les chiffres ne disent pas."
+      }
+    },
+    {
+      "id": "seance.minuteur",
+      "type": "habit",
+      "slots": ["optional"],
+      "dayTypes": ["planned", "plannedWithHistory"],
+      "stats": ["VIT"],
+      "minLevel": 2,
+      "minutes": 2,
+      "sessionBound": true,
+      "penaltyEligible": false,
+      "build": { "kind": "declaration", "needsHistory": false },
+      "text": {
+        "title": "Tempo de repos",
+        "condition": "Respecte ton minuteur de repos entre les séries.",
+        "reason": "Des repos réguliers rendent les séances comparables."
+      }
+    },
+    {
+      "id": "mobilite",
+      "type": "habit",
+      "slots": ["secondary", "optional"],
+      "dayTypes": ["discovery", "planned", "plannedWithHistory", "rest", "comeback"],
+      "stats": ["CON"],
+      "minLevel": 1,
+      "minutes": 10,
+      "sessionBound": false,
+      "penaltyEligible": true,
+      "build": { "kind": "declaration", "needsHistory": false },
+      "text": {
+        "title": "Mobilité",
+        "condition": "10 min de mobilité douce, à ton rythme.",
+        "reason": "Une habitude de récupération, faisable n'importe quel jour."
+      }
+    },
+    {
+      "id": "marche",
+      "type": "habit",
+      "slots": ["main", "secondary", "optional"],
+      "dayTypes": ["discovery", "rest", "comeback"],
+      "stats": ["VIT"],
+      "minLevel": 1,
+      "minutes": 20,
+      "sessionBound": false,
+      "penaltyEligible": false,
+      "build": { "kind": "declaration", "needsHistory": false },
+      "text": {
+        "title": "Marche",
+        "condition": "Marche 20 min, à allure libre.",
+        "reason": "Une activité légère pour un jour sans séance."
+      }
+    },
+    {
+      "id": "prochaine-seance",
+      "type": "preparation",
+      "slots": ["main", "secondary", "optional"],
+      "dayTypes": ["discovery", "planned", "plannedWithHistory", "rest", "comeback"],
+      "stats": ["CON"],
+      "minLevel": 1,
+      "minutes": 3,
+      "sessionBound": false,
+      "penaltyEligible": true,
+      "build": { "kind": "declaration", "needsHistory": false },
+      "text": {
+        "title": "Prochaine séance",
+        "condition": "Fixe le jour et l'heure de ta prochaine séance.",
+        "reason": "Une séance prévue a plus de chances d'avoir lieu."
+      }
+    },
+    {
+      "id": "sac-pret",
+      "type": "preparation",
+      "slots": ["optional"],
+      "dayTypes": ["planned", "plannedWithHistory", "rest"],
+      "stats": ["CON"],
+      "minLevel": 1,
+      "minutes": 5,
+      "sessionBound": false,
+      "penaltyEligible": true,
+      "build": { "kind": "declaration", "needsHistory": false },
+      "text": {
+        "title": "Sac prêt",
+        "condition": "Prépare ton sac pour la prochaine séance.",
+        "reason": "Moins d'obstacles le jour venu."
+      }
+    },
+    {
+      "id": "programme",
+      "type": "preparation",
+      "slots": ["main", "secondary", "optional"],
+      "dayTypes": ["discovery", "rest", "comeback"],
+      "stats": ["CON"],
+      "minLevel": 1,
+      "minutes": 5,
+      "sessionBound": false,
+      "penaltyEligible": true,
+      "build": { "kind": "declaration", "needsHistory": false },
+      "text": {
+        "title": "Programme",
+        "condition": "Choisis les exercices de ta prochaine séance.",
+        "reason": "La séance choisie oriente les directives du jour prévu."
+      }
+    },
+    {
+      "id": "relecture",
+      "type": "comparison",
+      "slots": ["secondary", "optional"],
+      "dayTypes": ["plannedWithHistory", "rest", "comeback"],
+      "stats": ["FOR"],
+      "minLevel": 1,
+      "minutes": 5,
+      "sessionBound": false,
+      "penaltyEligible": true,
+      "build": { "kind": "declaration", "needsHistory": true },
+      "text": {
+        "title": "Relecture",
+        "condition": "Relis ta dernière séance et note ce que tu veux répéter.",
+        "reason": "Comparer avant d'agir."
+      }
+    },
+    {
+      "id": "memoire",
+      "type": "preparation",
+      "slots": ["main", "secondary"],
+      "dayTypes": ["discovery"],
+      "stats": ["FOR"],
+      "minLevel": 1,
+      "minutes": 10,
+      "sessionBound": false,
+      "penaltyEligible": false,
+      "build": { "kind": "backfill", "count": 3 },
+      "text": {
+        "title": "Mémoire",
+        "condition": "Saisis {count} séries récentes que tu as déjà faites.",
+        "reason": "Quelques séries passées suffisent pour un premier classement."
+      }
+    },
+    {
+      "id": "mouvements-suivis",
+      "type": "preparation",
+      "slots": ["secondary", "optional"],
+      "dayTypes": ["discovery"],
+      "stats": ["FOR"],
+      "minLevel": 1,
+      "minutes": 3,
+      "sessionBound": false,
+      "penaltyEligible": true,
+      "build": { "kind": "declaration", "needsHistory": false },
+      "text": {
+        "title": "Mouvements suivis",
+        "condition": "Vérifie tes mouvements suivis et ton matériel disponible.",
+        "reason": "Les directives ne proposent que ce qui est au programme."
+      }
+    }
+  ],
+  "weekly": [
+    {
+      "id": "semaine.seances",
+      "type": "training",
+      "stats": ["CON"],
+      "minLevel": 1,
+      "build": { "kind": "weekSessions" },
+      "text": {
+        "title": "Semaine tenue",
+        "condition": "Termine {count} séances cette semaine.",
+        "reason": "Calé sur les jours prévus restants de ta semaine."
+      }
+    },
+    {
+      "id": "semaine.groupes",
+      "type": "training",
+      "stats": ["END"],
+      "minLevel": 1,
+      "build": { "kind": "weekGroups", "count": 5 },
+      "text": {
+        "title": "Tour complet",
+        "condition": "Travaille {count} groupes musculaires différents cette semaine.",
+        "reason": "La rotation répartit le travail entre les groupes."
+      }
+    },
+    {
+      "id": "semaine.principales",
+      "type": "habit",
+      "stats": ["VOL"],
+      "minLevel": 1,
+      "build": { "kind": "weekMainQuests", "count": 5 },
+      "text": {
+        "title": "Constance",
+        "condition": "Accomplis la directive principale {count} jours cette semaine.",
+        "reason": "VOL se construit jour après jour."
+      }
+    },
+    {
+      "id": "semaine.ressentis",
+      "type": "habit",
+      "stats": ["CON"],
+      "minLevel": 2,
+      "build": { "kind": "weekFeelings" },
+      "text": {
+        "title": "Carnet",
+        "condition": "Note ton ressenti sur {count} séances cette semaine.",
+        "reason": "Un journal complet se relit mieux."
+      }
+    },
+    {
+      "id": "semaine.mesures",
+      "type": "training",
+      "stats": ["FOR"],
+      "minLevel": 2,
+      "build": { "kind": "weekRankedMovements", "count": 3 },
+      "text": {
+        "title": "Relevé",
+        "condition": "Mesure-toi sur {count} mouvements classés cette semaine.",
+        "reason": "Chaque mesure rafraîchit la fenêtre des trois séances."
+      }
+    }
+  ]
+}

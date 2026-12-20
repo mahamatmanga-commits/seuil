@@ -1,0 +1,19 @@
+{
+  "_doc": "Barème de jeu v1. Convention de jeu assumée, pas une mesure scientifique : aucune population de référence, aucun percentile. Bornes en centièmes du ratio indice / poids de corps (40 = 0,40), dans l'ordre E, D, C, B, A, S, SS, SSS, plafond. Ne jamais modifier un barème publié : créer v2.json.",
+  "version": "v1",
+  "cap": 1000,
+  "movementWindow": 3,
+  "rankThresholds": { "E": 0, "D": 150, "C": 300, "B": 450, "A": 600, "S": 750, "SS": 875, "SSS": 975 },
+  "measure": { "kind": "loadRatio", "repsDivisor": 30, "repsRange": { "min": 1, "max": 10 } },
+  "standards": [
+    { "id": "bench.barbell", "label": "Développé couché barre", "bounds": [0, 40, 65, 90, 115, 140, 165, 190, 210] },
+    { "id": "squat.back", "label": "Squat arrière barre", "bounds": [0, 60, 90, 120, 150, 180, 215, 250, 280] },
+    { "id": "deadlift.conventional", "label": "Soulevé de terre", "bounds": [0, 75, 110, 145, 180, 215, 250, 285, 310] },
+    { "id": "ohp.standing", "label": "Développé militaire debout", "bounds": [0, 25, 40, 55, 70, 85, 100, 115, 125] }
+  ],
+  "axes": [
+    { "id": "push", "label": "Poussée", "standards": ["bench.barbell", "ohp.standing"] },
+    { "id": "squat", "label": "Squat", "standards": ["squat.back"] },
+    { "id": "hinge", "label": "Charnière de hanche", "standards": ["deadlift.conventional"] }
+  ]
+}

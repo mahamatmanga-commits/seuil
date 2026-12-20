@@ -1,0 +1,75 @@
+{
+  "_doc": "Univers et textes de jeu. Tout est renommable ici sans toucher au code. Aucun emoji.",
+  "app": {
+    "name": "SEUIL",
+    "tagline": "Chaque seuil se franchit deux fois."
+  },
+  "entity": {
+    "name": "LA VIGIE",
+    "short": "Vigie"
+  },
+  "fiction": "Une nuit, la Vigie s'est allumée. Elle ne promet rien. Elle mesure.",
+  "terms": {
+    "quest": "Directive",
+    "quests": "Directives",
+    "seal": "Sceau",
+    "trial": "Épreuve du Seuil",
+    "dungeon": "Faille",
+    "dungeons": "Failles",
+    "boss": "Gardien",
+    "portal": "Brèche",
+    "penaltyZone": "Zone rouge",
+    "rust": "Rouille",
+    "restMode": "Veille",
+    "record": "Marque",
+    "records": "Marques",
+    "title": "Titre",
+    "level": "Niveau",
+    "rank": "Rang",
+    "streak": "Série"
+  },
+  "stats": {
+    "FOR": { "label": "FOR", "name": "Force", "description": "Moyenne des scores des mouvements classés, ramenée sur 100. Aucun percentile, aucune population de référence." },
+    "END": { "label": "END", "name": "Endurance", "description": "Répétitions de travail par semaine sur les quatre dernières semaines, hors cardio." },
+    "VIT": { "label": "VIT", "name": "Vitalité", "description": "Densité des séances (séries par heure) et minutes de cardio par semaine." },
+    "CON": { "label": "CON", "name": "Constance", "description": "Semaines qui respectent le planning et respect des 48 h de récupération." },
+    "VOL": { "label": "VOL", "name": "Volonté", "description": "Série de jours avec directive principale accomplie." }
+  },
+  "scoring": {
+    "baremeLabel": "Barème de jeu {version}",
+    "notEvaluated": "Non évalué",
+    "bodyweightMissing": "Poids à renseigner",
+    "awaiting": "En attente de mesures",
+    "provisional": "provisoire · {covered}/{total}",
+    "measures": "Mouvements pris en compte : développé couché, développé militaire, squat arrière, soulevé de terre.",
+    "doesNotMeasure": "Ce score est une convention de jeu. Il ne mesure ni l'endurance, ni la mobilité, ni la santé, ni les exercices sans barème."
+  },
+  "recap": {
+    "first": "Première mesure",
+    "moreRepsOne": "Une répétition de plus à {load}",
+    "moreRepsMany": "{extra} répétitions de plus à {load}",
+    "moreLoad": "{extra} de plus, {reps} rép.",
+    "same": "Même performance : {load} × {reps}",
+    "other": "{load} × {reps}",
+    "firstScore": "{points} pts {movement}",
+    "scoreUp": "+{delta} pts {movement}",
+    "scoreDown": "−{delta} pts {movement}",
+    "scoreSame": "score inchangé {movement}",
+    "separator": " · ",
+    "movements": {
+      "bench.barbell": "au couché",
+      "squat.back": "au squat",
+      "deadlift.conventional": "au soulevé de terre",
+      "ohp.standing": "au militaire"
+    }
+  },
+  "loadModes": {
+    "barbellTotal": "Barre comprise",
+    "perDumbbell": "Par haltère",
+    "addedWeight": "Lest ajouté",
+    "machineStack": "Charge affichée par la machine",
+    "assisted": "Assistance (kg retirés)",
+    "bodyweight": "Poids du corps",
+    "duration": "Durée"
+  }
+}

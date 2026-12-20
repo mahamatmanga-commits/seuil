@@ -1,0 +1,34 @@
+{
+  "_doc": "Équilibrage : tous les seuils, poids et récompenses hors barème. Modifiable sans toucher au code.",
+  "version": 1,
+  "level": { "baseCost": 100, "stepCost": 25 },
+  "quests": {
+    "rewards": { "main": 40, "secondary": 20, "optional": 10, "weekly": 50, "penalty": 0 },
+    "dailyXpCap": 70,
+    "maxDailyMinutes": 60,
+    "avoidRepeatDays": 2,
+    "historyMinSessions": 3,
+    "comebackAfterDays": 10,
+    "penaltyMaxMinutes": 10
+  },
+  "penalties": {
+    "defaultMode": "hard",
+    "rust": { "graceDays": 7, "percentPerDay": 1 }
+  },
+  "guards": {
+    "recoveryHours": 48,
+    "maxTrainingDaysPer7": 6,
+    "maxLoadIncreasePercent": 5,
+    "loadIncrementG": 500
+  },
+  "stats": {
+    "windowDays": 28,
+    "END": { "targetWeeklyReps": 300 },
+    "VIT": { "targetSetsPerHour": 18, "targetCardioMinutesPerWeek": 90, "densityWeight": 2, "cardioWeight": 1 },
+    "CON": { "windowWeeks": 12, "regularityWeight": 3, "recoveryWeight": 1, "recoveryHours": 48 },
+    "VOL": { "targetStreakDays": 30 },
+    "tieOrder": ["CON", "FOR", "END", "VIT", "VOL"]
+  },
+  "portals": { "chanceOneIn": 20, "durationHours": 24, "xpMultiplier": 2 },
+  "dungeons": { "xpPerClear": 30 }
+}
