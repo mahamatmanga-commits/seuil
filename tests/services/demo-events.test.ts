@@ -46,6 +46,9 @@ describe('démo : saison déjà commencée, isolée', () => {
     expect(status.stats.FOR).toBeGreaterThan(0);
     expect(status.stats.CON).toBeLessThan(100); // une semaine manquée
     expect(status.history.length).toBeGreaterThan(50);
+    expect(status.level.level).toBeGreaterThan(10);
+    expect(status.streak.current).toBeGreaterThan(20);
+    expect(status.stats.VOL).toBeGreaterThan(80);
 
     const pending = await s.pendingMessages(profileId);
     expect(pending.messages).toHaveLength(1);
@@ -68,7 +71,8 @@ describe('messages de la Vigie', () => {
   async function towardsSeal() {
     const env = await setup();
     const { s, clock } = env;
-    const p = await s.createProfile({ ...baseProfile, bodyweightG: 100_000 });
+    // Mode souple : ces tests portent sur le rang, pas sur la zone rouge.
+    const p = await s.createProfile({ ...baseProfile, bodyweightG: 100_000, penaltyMode: 'soft' });
     const sessionWith = async (date: string, sets: Parameters<typeof workSet>[]) => {
       clock.set(at(`${date}T17:00:00Z`));
       const { id } = await s.startSession(p);
@@ -150,7 +154,8 @@ describe('messages de la Vigie', () => {
     expect(status.level).toEqual({ level: 1, totalXp: 0, xpInLevel: 0, xpToNext: 100 });
     expect(Object.keys(status.stats)).toEqual(['FOR', 'END', 'VIT', 'CON', 'VOL']);
     expect(status.stats.FOR).toBe(45);
-    expect(status.stats.VOL).toBeNull();
+    expect(status.stats.VOL).toBe(0); // aucune directive principale accomplie pour l'instant
+    expect(status).toMatchObject({ streak: { current: 0, best: 0 }, penaltyZone: false, restMode: false });
     expect(status.statInfo.FOR.name).toBe('Force');
   });
 });

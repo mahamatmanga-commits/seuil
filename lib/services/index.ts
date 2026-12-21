@@ -12,6 +12,7 @@ import * as demo from './demo';
 import * as events from './events';
 import * as exercises from './exercises';
 import * as profile from './profile';
+import * as quests from './quests';
 import { seedReference } from './reference';
 import * as sessions from './sessions';
 import * as status from './status';
@@ -24,6 +25,10 @@ export function createServices(ctx: ServiceContext, options: { readonly isDemo?:
     isDemo: async () => isDemo,
     resetDemo: () => demo.resetDemo(ctx, isDemo),
     pendingMessages: (profileId: string) => events.pendingMessages(ctx, profileId),
+    getToday: (profileId: string) => quests.getToday(ctx, profileId),
+    validateQuest: (profileId: string, questId: string) => quests.validateQuest(ctx, profileId, questId),
+    replaceQuest: (profileId: string, questId: string) => quests.replaceQuest(ctx, profileId, questId),
+    setRestMode: (profileId: string, on: boolean) => quests.setRestMode(ctx, profileId, on),
     markSeen: (profileId: string, ids: readonly string[]) => events.markSeen(ctx, profileId, ids),
 
     getAppState: () => status.getAppState(ctx),

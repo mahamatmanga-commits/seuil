@@ -17,6 +17,7 @@ import {
 import { ServiceError, today, type Q, type ServiceContext } from './context';
 import { exerciseCatalog, getProfileRow } from './facts';
 import { recomputeDerived } from './derived';
+import { regenerateToday } from './quests';
 
 export const ACTIVE_PROFILE_KEY = 'activeProfileId';
 const MAX_PSEUDO = 40;
@@ -212,6 +213,10 @@ export async function updateProfile(ctx: ServiceContext, profileId: string, patc
     if (patch.penaltyMode !== undefined) {
       await setModeFromToday(tx, ctx, profileId, patch.penaltyMode);
       await recomputeDerived(tx, ctx, profileId);
+    }
+    // Planning, matériel ou programme changés : directives du jour non accomplies régénérées.
+    if (patch.weekdays !== undefined || patch.equipment !== undefined || patch.tracked !== undefined) {
+      await regenerateToday(tx, ctx, profileId);
     }
   });
   return getProfile(ctx, profileId);

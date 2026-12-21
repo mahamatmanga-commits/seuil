@@ -243,3 +243,44 @@ export const seenEvent = table(
   },
   (t) => [primaryKey({ columns: [t.profileId, t.eventId] })],
 );
+
+/**
+ * Directives générées (quotidiennes, hebdomadaires, zone rouge). La quête complète est gardée en JSON ;
+ * une seule directive active par profil, période et emplacement.
+ */
+export const quest = table(
+  'quest',
+  {
+    id: str('id').primaryKey(),
+    profileId: id('profile_id').notNull().references(() => profile.id, { onDelete: 'cascade' }),
+    questKey: str('quest_key').notNull(),
+    periodKey: str('period_key').notNull(),
+    civilDate: civilDate('civil_date').notNull(),
+    slot: enumText('slot', ['main', 'secondary', 'optional', 'weekly1', 'weekly2', 'penalty']).notNull(),
+    templateId: str('template_id').notNull(),
+    status: enumText('status', ['active', 'replaced']).notNull(),
+    generatedAtUtc: utcMs('generated_at_utc').notNull(),
+    payload: json<Record<string, unknown>>('payload').notNull(),
+  },
+  (t) => [
+    index('quest_profile_date').on(t.profileId, t.civilDate),
+    uniqueIndex('quest_one_active_per_slot').on(t.profileId, t.periodKey, t.slot).where(sql`status = 'active'`),
+  ],
+);
+
+/**
+ * Registre des validations : déclaratives et horodatées, manuelles identifiées comme telles.
+ * La clé (profil, période, emplacement) est unique : un seul gain par emplacement, quoi qu'il arrive.
+ */
+export const questCompletion = table('quest_completion', {
+  questKey: str('quest_key').primaryKey(),
+  profileId: id('profile_id').notNull().references(() => profile.id, { onDelete: 'cascade' }),
+  questId: str('quest_id').notNull(),
+  templateId: str('template_id').notNull(),
+  slot: enumText('slot', ['main', 'secondary', 'optional', 'weekly1', 'weekly2', 'penalty']).notNull(),
+  periodKey: str('period_key').notNull(),
+  civilDate: civilDate('civil_date').notNull(),
+  completedAtUtc: utcMs('completed_at_utc').notNull(),
+  validation: enumText('validation', ['log', 'manual']).notNull(),
+  rewardXp: int('reward_xp').notNull(),
+});

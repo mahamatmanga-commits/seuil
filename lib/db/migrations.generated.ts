@@ -42,5 +42,15 @@ export const MIGRATIONS: readonly BundledMigration[] = [
     "statements": [
       "CREATE TABLE `seen_event` (\n\t`profile_id` text NOT NULL,\n\t`event_id` text NOT NULL,\n\t`seen_at_utc` integer NOT NULL,\n\tPRIMARY KEY(`profile_id`, `event_id`),\n\tFOREIGN KEY (`profile_id`) REFERENCES `profile`(`id`) ON UPDATE no action ON DELETE cascade\n);"
     ]
+  },
+  {
+    "tag": "0002_quests",
+    "hash": "6117cb8db29a1575e8a6ea7d54475fa5c52a5c6c97354180e9a4c16d47680022",
+    "statements": [
+      "CREATE TABLE `quest` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`profile_id` text NOT NULL,\n\t`quest_key` text NOT NULL,\n\t`period_key` text NOT NULL,\n\t`civil_date` text NOT NULL,\n\t`slot` text NOT NULL,\n\t`template_id` text NOT NULL,\n\t`status` text NOT NULL,\n\t`generated_at_utc` integer NOT NULL,\n\t`payload` text NOT NULL,\n\tFOREIGN KEY (`profile_id`) REFERENCES `profile`(`id`) ON UPDATE no action ON DELETE cascade\n);",
+      "CREATE INDEX `quest_profile_date` ON `quest` (`profile_id`,`civil_date`);",
+      "CREATE UNIQUE INDEX `quest_one_active_per_slot` ON `quest` (`profile_id`,`period_key`,`slot`) WHERE status = 'active';",
+      "CREATE TABLE `quest_completion` (\n\t`quest_key` text PRIMARY KEY NOT NULL,\n\t`profile_id` text NOT NULL,\n\t`quest_id` text NOT NULL,\n\t`template_id` text NOT NULL,\n\t`slot` text NOT NULL,\n\t`period_key` text NOT NULL,\n\t`civil_date` text NOT NULL,\n\t`completed_at_utc` integer NOT NULL,\n\t`validation` text NOT NULL,\n\t`reward_xp` integer NOT NULL,\n\tFOREIGN KEY (`profile_id`) REFERENCES `profile`(`id`) ON UPDATE no action ON DELETE cascade\n);"
+    ]
   }
 ];

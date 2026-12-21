@@ -231,6 +231,17 @@ Elles sont générées localement au premier lancement de la journée, par des r
    - les égalités sont départagées par un hachage déterministe.
 6. **Zone rouge** (mode dur, veille manquée) : une directive supplémentaire, choisie en premier pour réserver son temps.
 
+### Dans l'application
+
+- **Génération** : les directives du jour sont générées au premier lancement de la journée, et celles de la semaine au premier lancement de la semaine. Elles sont stockées (table `quest`), donc rouvrir l'application ne les change pas.
+- **Fin de séance** : la séance remplit les directives vérifiables par le journal dans la même transaction. Le bilan liste les directives accomplies, l'XP gagnée et les niveaux atteints.
+- **Validation manuelle** : toute directive peut être validée à la main avant minuit. Elle est alors marquée « validée manuellement ».
+- **Minuit** : passé minuit, les directives de la veille sont closes et de nouvelles sont générées.
+- **Changement de planning, de matériel ou de programme** : seules les directives non accomplies du jour sont régénérées.
+- **Veille** : elle s'active et se coupe depuis l'écran des directives. L'activer gèle la journée en cours ; la couper ferme la période la veille, ou l'annule si elle avait été ouverte le jour même.
+- **Série** : une directive principale accomplie un jour de Veille compte quand même dans la série ; un jour de Veille sans directive accomplie est neutre.
+- **Zone rouge** : elle n'est jamais déclenchée par le jour de création du profil.
+
 ### Remplacement, conservation et validation
 
 - **Remplacement** : une directive non accomplie se remplace gratuitement par une autre du même emplacement. La clé de récompense ne change pas, donc il n'y a jamais de second gain.

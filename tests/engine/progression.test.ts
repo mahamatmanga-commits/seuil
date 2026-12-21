@@ -88,6 +88,10 @@ describe('série de jours (VOL)', () => {
     });
     // 03 manqué → repart ; 04, (05 Veille), 06, 07 ; 08 en cours.
     expect(s).toEqual({ current: 3, best: 3, lastMissed: '2026-12-03', todayDone: false });
+    // Une directive accomplie un jour de Veille compte quand même.
+    expect(
+      dailyStreak({ from: d('2026-12-07'), asOf: d('2026-12-09'), completedDays: days('2026-12-07', '2026-12-08'), restDays: days('2026-12-07', '2026-12-08', '2026-12-09') }).current,
+    ).toBe(2);
     const done = dailyStreak({ from: d('2026-12-07'), asOf: d('2026-12-08'), completedDays: days('2026-12-07', '2026-12-08'), restDays: days() });
     expect(done).toMatchObject({ current: 2, todayDone: true, lastMissed: null });
   });

@@ -5,15 +5,15 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { IconHistory, IconLibrary, IconSession, IconSettings, IconStatus } from './icons';
+import { IconHistory, IconQuest, IconSession, IconSettings, IconStatus } from './icons';
 import { DemoBadge } from './demo-badge';
 import { SystemOverlay } from './system-overlay';
 
 const NAV = [
   { href: '/', label: 'Statut', Icon: IconStatus },
+  { href: '/quetes/', label: 'Directives', Icon: IconQuest },
   { href: '/seance/', label: 'Séance', Icon: IconSession },
   { href: '/historique/', label: 'Historique', Icon: IconHistory },
-  { href: '/exercices/', label: 'Exercices', Icon: IconLibrary },
   { href: '/reglages/', label: 'Réglages', Icon: IconSettings },
 ] as const;
 

@@ -53,7 +53,7 @@ export function SystemOverlay() {
   };
 
   const full = current?.fullscreen === true;
-  const tone = current?.kind === 'seal' ? 'seal' : current?.kind === 'record' ? 'seal' : 'accent';
+  const tone = current?.kind === 'penalty' ? 'danger' : current?.kind === 'seal' || current?.kind === 'record' ? 'seal' : 'accent';
   return (
     <AnimatePresence>
       {current !== undefined && (
@@ -96,6 +96,11 @@ export function SystemOverlay() {
               )}
               {!full && (
                 <div className="mb-2 flex justify-center text-[var(--tone)]">{current.kind === 'trial' ? <IconTrial size={36} /> : <IconSeal size={36} />}</div>
+              )}
+              {full && current.kind === 'penalty' && (
+                <div className="mb-3 flex justify-center text-[var(--danger)]">
+                  <IconTrial size={72} />
+                </div>
               )}
               {full && current.kind === 'record' && (
                 <div className="mb-3 flex justify-center text-[var(--tone)]">

@@ -8,8 +8,8 @@
  * 70 kg × 6 (540 points) puis 70 kg × 7 (558 points), « +18 pts au couché ».
  */
 import { isNotNull } from 'drizzle-orm';
-import { addDays, isoWeekday, startOfCivilDayUtc, weekStart, type CivilDate, type UtcMs } from '../engine';
-import { backup, seenEvent, session, workoutSet } from '../db/schema';
+import { addDays, isoWeekday, startOfCivilDayUtc, weekStart, type CivilDate, type QuestSlot, type UtcMs } from '../engine';
+import { backup, questCompletion, seenEvent, session, workoutSet } from '../db/schema';
 import { manualClock } from '../platform/clock';
 import { createContext, ServiceError, today, type ServiceContext } from './context';
 import { allMessages, markSeen } from './events';
@@ -129,15 +129,50 @@ export async function resetDemo(ctx: ServiceContext, isDemo: boolean): Promise<s
       updatedAtUtc: finishedAtUtc,
     });
   }
+  // Registre fictif des directives : principale presque chaque jour (sauf la semaine manquée),
+  // secondaire et optionnelle souvent, objectifs hebdomadaires tenus les semaines pleines.
+  const rewards = ctx.config.questRules.rewards;
+  const completions: (typeof questCompletion.$inferInsert)[] = [];
+  const start = addDays(days[0]!, -1);
+  const skippedFrom = addDays(weekStart(todayDate), -7 * (WEEKS - SKIPPED_WEEK));
+  const skippedTo = addDays(skippedFrom, 6);
+  const trainingDays = new Set(days);
+  const complete = (day: CivilDate, slot: QuestSlot, templateId: string, xp: number, validation: 'log' | 'manual', periodKey: string = day) =>
+    completions.push({
+      questKey: `${profileId}|${periodKey}|${slot}`,
+      profileId,
+      questId: `demo:${periodKey}:${slot}`,
+      templateId,
+      slot,
+      periodKey,
+      civilDate: periodKey === day ? day : weekStart(day),
+      completedAtUtc: at(day, 20),
+      validation,
+      rewardXp: xp,
+    });
+  let index = 0;
+  for (let day = addDays(start, 1); day < todayDate; day = addDays(day, 1), index++) {
+    if (day >= skippedFrom && day <= skippedTo) continue;
+    const training = trainingDays.has(day);
+    complete(day, 'main', training ? 'seance.terminer' : 'prochaine-seance', rewards.main, training ? 'log' : 'manual');
+    if (index % 5 !== 0) complete(day, 'secondary', training ? 'groupe.series' : 'mobilite', rewards.secondary, training ? 'log' : 'manual');
+    if (index % 2 === 0) complete(day, 'optional', training ? 'seance.ressenti' : 'sac-pret', rewards.optional, training ? 'log' : 'manual');
+    if (isoWeekday(day) === 7 && addDays(day, -6) > start) {
+      complete(day, 'weekly1', 'semaine.seances', rewards.weekly, 'log', `week:${weekStart(day)}`);
+      complete(day, 'weekly2', 'semaine.principales', rewards.weekly, 'log', `week:${weekStart(day)}`);
+    }
+  }
+
   await ctx.db.transaction(async (tx) => {
+    for (let i = 0; i < completions.length; i += 100) await tx.insert(questCompletion).values(completions.slice(i, i + 100));
     for (let i = 0; i < sessions.length; i += 100) await tx.insert(session).values(sessions.slice(i, i + 100));
     for (let i = 0; i < sets.length; i += 100) await tx.insert(workoutSet).values(sets.slice(i, i + 100));
     await recomputeDerived(tx, ctx, profileId);
   });
 
-  // Toute la saison est déjà « vue », sauf le dernier événement de rang : la Vigie le montre à l'entrée.
+  // Toute la saison est déjà « vue », sauf le dernier sceau : la Vigie le montre à l'entrée.
   const messages = await allMessages(ctx, profileId);
-  const lastRank = [...messages].reverse().find((m) => m.kind === 'seal' || m.kind === 'trial');
+  const lastRank = [...messages].reverse().find((m) => m.kind === 'seal');
   await markSeen(ctx, profileId, messages.filter((m) => m !== lastRank).map((m) => m.id));
   return profileId;
 }

@@ -81,6 +81,9 @@ export default function SessionPage() {
         )}
       </div>
       <ErrorText>{start.error}</ErrorText>
+      <Link href="/exercices/" className="mt-6 inline-flex min-h-11 items-center text-[var(--accent)] underline-offset-4 hover:underline">
+        Bibliothèque d’exercices et exercices personnalisés
+      </Link>
     </Shell>
   );
 }

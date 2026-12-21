@@ -19,7 +19,7 @@ test('panneau de statut : rang, jauge, sceau, épreuve, niveau, radar — sans d
   await expect(page.getByTestId('trial-tile')).toContainText('Aucune épreuve active');
   await expect(page.getByTestId('level')).toContainText('0 / 100 XP');
   await expect(page.getByTestId('stat-radar')).toBeVisible();
-  for (const path of ['/', '/seance/', '/historique/', '/exercices/', '/reglages/']) {
+  for (const path of ['/', '/quetes/', '/seance/', '/historique/', '/exercices/', '/reglages/']) {
     await page.goto(path);
     await expect(page.locator('nav')).toBeVisible();
     await expectNoHorizontalOverflow(page);
@@ -63,23 +63,23 @@ test('démo : repère permanent, Vigie à l’entrée, étanchéité totale avec
   await page.getByTestId('confirm-finish').click();
   await expect(page.getByTestId('recap')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Réglages' }).click();
+  await page.getByRole('link', { name: 'Réglages', exact: true }).click();
   await page.getByTestId('toggle-demo').click();
   await expect(page.getByTestId('demo-badge')).toBeVisible();
   await dismissVigie(page);
   await expect(page.getByRole('heading', { name: 'Démo' })).toBeVisible();
   await expect(page.getByTestId('seal-tile')).not.toContainText('Aucun sceau');
 
-  for (const name of ['Historique', 'Exercices', 'Séance', 'Réglages']) {
-    await page.getByRole('link', { name }).click();
+  for (const name of ['Historique', 'Directives', 'Séance', 'Réglages']) {
+    await page.getByRole('link', { name, exact: true }).click();
     await expect(page.getByTestId('demo-badge')).toBeVisible();
   }
-  await page.getByRole('link', { name: 'Historique' }).click();
+  await page.getByRole('link', { name: 'Historique', exact: true }).click();
   await expect(page.getByTestId('history-entry')).toHaveCount(24);
   await expect(page.getByTestId('score-chart')).toBeVisible();
 
   // Écrire dans la démo n'atteint pas les vraies données.
-  await page.getByRole('link', { name: 'Séance' }).click();
+  await page.getByRole('link', { name: 'Séance', exact: true }).click();
   await page.getByTestId('start-session').click();
   await page.getByTestId('validate-set').click();
   await expect(page.getByTestId('set-row')).toHaveCount(1);
@@ -89,9 +89,9 @@ test('démo : repère permanent, Vigie à l’entrée, étanchéité totale avec
   await page.getByTestId('demo-badge').getByRole('button', { name: 'Quitter la démo' }).click();
   await expect(page.getByTestId('demo-badge')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Arpenteur' })).toBeVisible();
-  await page.getByRole('link', { name: 'Historique' }).click();
+  await page.getByRole('link', { name: 'Historique', exact: true }).click();
   await expect(page.getByTestId('history-entry')).toHaveCount(1);
-  await page.getByRole('link', { name: 'Séance' }).click();
+  await page.getByRole('link', { name: 'Séance', exact: true }).click();
   await expect(page.getByTestId('start-session')).toBeVisible();
 });
 
@@ -104,7 +104,7 @@ test('démo depuis la première ouverture ; courbe avec infobulle ; animations r
   await expect(panel).toBeVisible();
   await expect(panel).not.toHaveClass(/sweep/);
   await dismissVigie(page);
-  await page.getByRole('link', { name: 'Historique' }).click();
+  await page.getByRole('link', { name: 'Historique', exact: true }).click();
   const chart = page.getByTestId('score-chart').locator('svg');
   const box = (await chart.boundingBox())!;
   await page.mouse.move(box.x + box.width * 0.7, box.y + box.height / 2);

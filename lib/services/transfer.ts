@@ -17,6 +17,8 @@ import {
   profile,
   profileEquipment,
   restPeriod,
+  quest,
+  questCompletion,
   scoreSnapshot,
   seenEvent,
   session,
@@ -44,6 +46,8 @@ const TABLES = {
   session,
   workoutSet,
   seenEvent,
+  quest,
+  questCompletion,
 } as const;
 type TableName = keyof typeof TABLES;
 const TABLE_NAMES = Object.keys(TABLES) as TableName[];
@@ -85,10 +89,12 @@ const rowSchemas: Record<TableName, RowSchema> = {
   session: createInsertSchema(session, { civilDate: civil }),
   workoutSet: createInsertSchema(workoutSet),
   seenEvent: createInsertSchema(seenEvent),
+  quest: createInsertSchema(quest, { civilDate: civil, payload: z.record(z.string(), z.unknown()) }),
+  questCompletion: createInsertSchema(questCompletion, { civilDate: civil, rewardXp: z.number().int().min(0).max(1000) }),
 } as unknown as Record<TableName, RowSchema>;
 
 /** Tables apparues après la version 1 du format : absentes d'un ancien export, elles valent []. */
-const OPTIONAL_TABLES = new Set<TableName>(['seenEvent']);
+const OPTIONAL_TABLES = new Set<TableName>(['seenEvent', 'quest', 'questCompletion']);
 
 const envelope = z.object({
   format: z.literal(EXPORT_FORMAT),
@@ -211,6 +217,10 @@ export async function validateImport(ctx: ServiceContext, text: string): Promise
   owned('session', rows.session);
   owned('workoutSet', rows.workoutSet);
   owned('seenEvent', rows.seenEvent);
+  owned('quest', rows.quest);
+  owned('questCompletion', rows.questCompletion);
+  unique('quest', rows.quest.map((r) => r.id));
+  unique('questCompletion', rows.questCompletion.map((r) => r.questKey));
   const builtIn = new Set(ctx.config.exerciseList.map((e) => e.id as string));
   const exercises = new Set([...builtIn, ...rows.exercise.map((r) => r.id)]);
   for (const r of rows.exercise) if (builtIn.has(r.id)) errors.push(`exercise : ${r.id} remplace un exercice livré`);
@@ -254,6 +264,8 @@ export async function validateImport(ctx: ServiceContext, text: string): Promise
 /* ───────────────────────────── Remplacement ───────────────────────────── */
 
 export async function clearUserData(q: Q): Promise<void> {
+  await q.delete(questCompletion);
+  await q.delete(quest);
   await q.delete(seenEvent);
   await q.delete(workoutSet);
   await q.delete(session);

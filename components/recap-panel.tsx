@@ -56,9 +56,30 @@ export function RecapPanel({ recap }: { readonly recap: RecapView }) {
         </Panel>
       )}
 
-      <Panel title="Directives et XP">
-        <p>XP gagnée : {recap.xpGained}</p>
-        <Muted>Les directives quotidiennes, l’XP et les niveaux arrivent en phase 4. Les séries ne rapportent jamais d’XP directe.</Muted>
+      <Panel title="Directives et XP" testId="recap-quests">
+        {recap.quests.length === 0 ? (
+          <Muted>Aucune directive remplie pendant cette séance.</Muted>
+        ) : (
+          <ul>
+            {recap.quests.map((q) => (
+              <li key={q.title} className="flex justify-between gap-2 border-b border-[var(--line)] py-2 last:border-b-0">
+                <span>{q.title}</span>
+                <span className="text-[var(--muted)]">
+                  +{q.xp} XP · {q.validation === 'manual' ? 'manuelle' : 'journal'}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="mt-2 font-semibold" data-testid="recap-xp">
+          XP gagnée : {recap.xpGained}
+        </p>
+        {recap.levelsReached.map((l) => (
+          <p key={l} className="font-system tracking-wider text-[var(--seal)] uppercase">
+            Niveau {l} atteint
+          </p>
+        ))}
+        <Muted>Les séries, le tonnage et les records ne rapportent jamais d’XP directe : seules les directives en donnent.</Muted>
       </Panel>
 
       <Panel>

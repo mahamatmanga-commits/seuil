@@ -63,3 +63,16 @@ export const IconTrial = (p: IconProps) => (
     <path d="m9.5 9 2.5-5 2.5 5" />
   </Icon>
 );
+
+export const IconQuest = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="m12 2.5 9.5 9.5-9.5 9.5L2.5 12Z" />
+    <path d="m8.5 12 2.5 2.5 4.5-5" />
+  </Icon>
+);
+
+export const IconCheck = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="m5 12.5 4.5 4.5L19 7.5" />
+  </Icon>
+);

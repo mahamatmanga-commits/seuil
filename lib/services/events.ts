@@ -8,6 +8,9 @@ import {
   computeRecords,
   computeScoreState,
   fill,
+  levelFromXp,
+  totalXp,
+  xpAwardsFrom,
   formatDecimal,
   formatLoad,
   frac,
@@ -21,8 +24,9 @@ import { today, type Q, type ServiceContext } from './context';
 import { recordRules } from './derived';
 import { formatIndex } from './explain';
 import { loadProfileFacts, scoreInputOf } from './facts';
+import { loadLedger, progressionOf } from './progression';
 
-export type MessageKind = 'seal' | 'trial' | 'record' | 'info';
+export type MessageKind = 'seal' | 'trial' | 'record' | 'info' | 'level' | 'penalty';
 
 export interface SystemMessage {
   readonly id: string;
@@ -116,7 +120,25 @@ export async function allMessages(ctx: ServiceContext, profileId: string, q: Q =
         body: fill(s.body, { exercise: facts.exercises[e.exerciseId]?.name ?? e.exerciseId, value }),
       };
     });
-  return [...recordMessages, ...rank].sort((a, b) => (a.on < b.on ? -1 : a.on > b.on ? 1 : 0));
+  // Niveaux atteints, dans l'ordre des validations.
+  const ledger = await loadLedger(q, profileId);
+  const cap = ctx.config.balance.quests.dailyXpCap;
+  const levelMessages: SystemMessage[] = [];
+  let reached = 1;
+  for (let i = 0; i < ledger.length; i++) {
+    const level = levelFromXp(totalXp(xpAwardsFrom(ledger.slice(0, i + 1)), cap), ctx.config.levelCosts).level;
+    for (let l = reached + 1; l <= level; l++) {
+      const s = systemText(ctx, 'levelUp');
+      levelMessages.push({ id: `level:${l}`, kind: 'level', fullscreen: false, tier: null, on: ledger[i]!.civilDate, title: fill(s.title, { level: l }), body: fill(s.body, { level: l }) });
+    }
+    reached = Math.max(reached, level);
+  }
+  // Entrée en zone rouge : plein écran, constat sans morale.
+  const progression = progressionOf(ctx, facts, ledger, day);
+  const penalty: SystemMessage[] = progression.penalty.active
+    ? [{ id: `penalty:${day}`, kind: 'penalty', fullscreen: true, tier: null, on: day, ...systemText(ctx, 'penalty') }]
+    : [];
+  return [...recordMessages, ...rank, ...levelMessages, ...penalty].sort((a, b) => (a.on < b.on ? -1 : a.on > b.on ? 1 : 0));
 }
 
 export async function pendingMessages(ctx: ServiceContext, profileId: string): Promise<PendingMessages> {

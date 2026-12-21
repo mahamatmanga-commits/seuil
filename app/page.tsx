@@ -146,6 +146,20 @@ export default function StatusPage() {
         <p className="mt-2 text-sm">{s.nextStep}</p>
       </div>
 
+      <Panel title="Assiduité" tone={s.penaltyZone ? 'danger' : s.restMode ? 'quiet' : 'accent'} testId="assiduity">
+        {s.restMode ? (
+          <p>Veille active : tout est gelé.</p>
+        ) : (
+          <p>
+            Série de directives : {s.streak.current} jour{s.streak.current > 1 ? 's' : ''} (record {s.streak.best})
+          </p>
+        )}
+        {s.penaltyZone && <p className="mt-1 font-semibold text-[var(--danger)]">Zone rouge : une directive supplémentaire aujourd’hui.</p>}
+        <Link href="/quetes/" className="mt-2 inline-flex min-h-11 items-center text-[var(--accent)] underline-offset-4 hover:underline">
+          Voir les directives du jour
+        </Link>
+      </Panel>
+
       <Panel title="Statistiques">
         <StatRadar stats={s.stats} info={s.statInfo} />
         <Muted className="mt-2">Un portrait, pas une note : ces valeurs n’entrent dans aucun calcul de rang ni d’XP.</Muted>
@@ -159,7 +173,6 @@ export default function StatusPage() {
                   <td className="py-2 pr-2">{s.stats[id] ?? '—'}</td>
                   <td className="py-2 text-[var(--muted)]">
                     {s.statInfo[id].description}
-                    {id === 'VOL' && s.stats.VOL === null ? ' Les directives arrivent en phase 4.' : ''}
                   </td>
                 </tr>
               ))}

@@ -100,10 +100,10 @@ test('deux onglets : un seul écrit, l’autre peut reprendre la main', async ({
 
 test('import d’un fichier corrompu : refusé, données intactes', async ({ page }) => {
   await createProfile(page);
-  await page.getByRole('link', { name: 'Réglages' }).click();
+  await page.getByRole('link', { name: 'Réglages', exact: true }).click();
   await page.getByTestId('import-file').setInputFiles({ name: 'faux.json', mimeType: 'application/json', buffer: Buffer.from('{"format":"autre"}') });
   await expect(page.getByTestId('import-errors')).toContainText('Ce fichier n’est pas un export SEUIL.');
-  await page.getByRole('link', { name: 'Statut' }).click();
+  await page.getByRole('link', { name: 'Statut', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Arpenteur' })).toBeVisible();
 });
 
@@ -116,7 +116,7 @@ test('export puis réimport depuis l’interface', async ({ page }) => {
   await page.getByTestId('finish-session').click();
   await page.getByTestId('confirm-finish').click();
   await expect(page.getByTestId('recap')).toBeVisible();
-  await page.getByRole('link', { name: 'Réglages' }).click();
+  await page.getByRole('link', { name: 'Réglages', exact: true }).click();
   const download = page.waitForEvent('download');
   await page.getByTestId('export').click();
   const file = await (await download).path();
@@ -125,6 +125,6 @@ test('export puis réimport depuis l’interface', async ({ page }) => {
   await page.getByTestId('confirm-import').click();
   await expect(page.getByText('Import terminé.')).toBeVisible();
   await expect(page.getByText('Avant import')).toBeVisible();
-  await page.getByRole('link', { name: 'Historique' }).click();
+  await page.getByRole('link', { name: 'Historique', exact: true }).click();
   await expect(page.getByTestId('history-entry')).toHaveCount(1);
 });

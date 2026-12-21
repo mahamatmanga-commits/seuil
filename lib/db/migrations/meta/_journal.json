@@ -15,6 +15,13 @@
       "when": 1797865869328,
       "tag": "0001_seen_event",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797867562480,
+      "tag": "0002_quests",
+      "breakpoints": true
     }
   ]
 }

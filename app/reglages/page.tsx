@@ -2,6 +2,7 @@
 /**
  * Réglages : profil, poids de corps, pénalités, minuteur, export et import, données locales.
  */
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { ProfileForm } from '@/components/profile-form';
@@ -178,6 +179,9 @@ export default function SettingsPage() {
   return (
     <Shell>
       <h1 className="font-system mb-4 text-2xl tracking-[0.12em] uppercase">Réglages</h1>
+      <Link href="/exercices/" className="bevel bevel-sm mb-4 flex min-h-11 items-center justify-center bg-[var(--surface)] font-system tracking-wider uppercase shadow-[inset_0_0_0_1px_var(--line)]">
+        Bibliothèque d’exercices
+      </Link>
       {profile !== null && (
         <>
           <Panel title="Poids de corps">

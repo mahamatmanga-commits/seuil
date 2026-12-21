@@ -163,6 +163,14 @@
     "skipped": "{count} événements antérieurs ont été consignés sans être rejoués.",
     "demo": "Démo",
     "demoExit": "Quitter la démo",
-    "demoNotice": "Saison fictive, isolée de tes données. En sortir ne touche à rien."
+    "demoNotice": "Saison fictive, isolée de tes données. En sortir ne touche à rien.",
+    "levelUp": {
+      "title": "Niveau {level}",
+      "body": "Niveau {level} atteint. L'assiduité est consignée."
+    },
+    "penalty": {
+      "title": "Zone rouge",
+      "body": "La directive principale d'hier n'a pas été accomplie. Une directive supplémentaire s'ajoute aujourd'hui, courte et sans XP. Rien d'autre."
+    }
   }
 }

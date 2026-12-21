@@ -13,7 +13,7 @@ L'univers est original : les noms, les textes et la terminologie sont centralis�
 | 1 | Moteur de jeu (`lib/engine/`), configuration, tests | **Terminée** |
 | 2 | Tracker : base SQLite locale, saisie de séance, bibliothèque d'exercices, historique, export/import | **Terminée** |
 | 3 | Panneau de statut, direction artistique, messages de la Vigie, courbe du score, démo | **Terminée** |
-| 4 | Quêtes branchées sur l'interface : validation, série, zone rouge, Veille | À faire |
+| 4 | Directives : génération quotidienne, validation, série, zone rouge, rouille, Veille | **Terminée** |
 | 5 | Failles, épreuves, brèches, titres | À faire |
 | 6 | PWA : installation, hors ligne, carte de rang PNG | À faire |
 
@@ -94,7 +94,7 @@ Le rapport de couverture HTML est écrit dans `coverage/index.html`.
 ## Organisation
 
 ```
-app/            Pages Next.js (export statique, 100 % client) : statut, bienvenue, séance, historique, exercices, réglages
+app/            Pages Next.js (export statique, 100 % client) : statut, directives, séance, historique, exercices, réglages, bienvenue
 components/     Interface : statut, tracker, bilan, Vigie (system-overlay), emblèmes de rang, icônes géométriques
   ui/           Primitives shadcn/ui (Button, Progress) restylées : biseaux, cyan lumineux, capitales condensées
   charts/       Radar des statistiques et courbe du score (SVG)

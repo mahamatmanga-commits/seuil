@@ -6,11 +6,8 @@ import { and, asc, eq, isNotNull } from 'drizzle-orm';
 import {
   TIERS,
   computeScoreState,
-  computeStats,
   formatDecimal,
   frac,
-  levelFromXp,
-  weeklyRegularity,
   type CivilDate,
   type LevelState,
   type StatId,
@@ -21,6 +18,7 @@ import { today, type ServiceContext } from './context';
 import { recomputeDerived } from './derived';
 import { explainGlobal, explainText, formatIndex, nextStep, positionLabel } from './explain';
 import { exerciseCatalog, loadProfileFacts, scoreInputOf } from './facts';
+import { loadLedger, progressionOf, statsOf } from './progression';
 import { ACTIVE_PROFILE_KEY, getProfile, type ProfileView } from './profile';
 
 export interface AppState {
@@ -123,6 +121,9 @@ export interface StatusView {
   readonly stats: Readonly<Record<StatId, number | null>>;
   readonly statInfo: Readonly<Record<StatId, { readonly label: string; readonly name: string; readonly description: string }>>;
   readonly level: LevelState;
+  readonly streak: { readonly current: number; readonly best: number };
+  readonly penaltyZone: boolean;
+  readonly restMode: boolean;
   readonly nextStep: string;
   readonly measures: string;
   readonly doesNotMeasure: string;
@@ -144,17 +145,8 @@ export async function getStatus(ctx: ServiceContext, profileId: string): Promise
   const evaluatedCount = g.axes.filter((a) => a.value.status === 'evaluated').length;
   const axisLabel = (id: string) => config.bareme.axes.find((a) => a.id === id)?.label ?? id;
 
-  const regularity = weeklyRegularity({
-    from: facts.profile.createdOn as CivilDate,
-    asOf: day,
-    trainingDays: new Set(facts.sessions.filter((s) => s.status === 'finished').map((s) => s.civilDate)),
-    planning: facts.planning,
-    restDays: input.restDays,
-  });
-  const stats = computeStats(
-    { asOf: day, sessions: facts.sessions, exercises: facts.exercises, movements: state.movements, regularityWeeks: regularity.weeks, streakDays: 0 },
-    config.statRules,
-  );
+  const progression = progressionOf(ctx, facts, await loadLedger(ctx.db, profileId), day);
+  const stats = statsOf(ctx, facts, state, day, progression);
 
   const p = state.position;
   let current: StatusView['current'] = null;
@@ -207,10 +199,12 @@ export async function getStatus(ctx: ServiceContext, profileId: string): Promise
       careerBest: m.careerBest === null ? null : { points: m.careerBest.points, civilDate: m.careerBest.civilDate },
       lastMeasuredOn: m.lastMeasuredOn,
     })),
-    // VOL repose sur la série de directives, qui arrive en phase 4 : non mesurée d'ici là.
-    stats: { ...stats, VOL: null },
+    stats,
     statInfo: config.lore.stats,
-    level: levelFromXp(0, config.levelCosts),
+    level: progression.level,
+    streak: { current: progression.streak.current, best: progression.streak.best },
+    penaltyZone: progression.penalty.active,
+    restMode: progression.restToday,
     nextStep: nextStep(config, state),
     measures: config.lore.scoring.measures,
     doesNotMeasure: config.lore.scoring.doesNotMeasure,

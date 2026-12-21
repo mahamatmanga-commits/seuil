@@ -16,6 +16,9 @@ import {
   formatLoad,
   formatProgressNote,
   frac,
+  levelsGained,
+  totalXp,
+  xpAwardsFrom,
   parseCivilDate,
   sessionRecap,
   type CivilDate,
@@ -30,6 +33,8 @@ import {
 import { session, workoutSet } from '../db/schema';
 import { ServiceError, today, type Q, type ServiceContext } from './context';
 import { recomputeDerived, recordRules } from './derived';
+import { loadLedger } from './progression';
+import { questTitles, sessionGains, syncQuests } from './quests';
 import { explainGlobal, explainSetScore, explainText, formatIndex, nextStep, positionLabel } from './explain';
 import {
   bodyweightOn,
@@ -393,8 +398,12 @@ export interface RecapView {
   readonly records: readonly ExplainedLine[];
   readonly rank: readonly string[];
   readonly notices: readonly string[];
-  /** Les directives et l'XP arrivent en phase 4 : toujours 0 ici. */
+  /** Directives remplies pendant la séance (validation et XP). */
+  readonly quests: readonly { readonly title: string; readonly xp: number; readonly validation: 'log' | 'manual' }[];
+  /** XP gagnée pendant la séance, plafond quotidien appliqué. Les séries n'en rapportent jamais directement. */
   readonly xpGained: number;
+  /** Niveaux atteints pendant la séance. */
+  readonly levelsReached: readonly number[];
   readonly nextStep: string;
 }
 
@@ -469,6 +478,14 @@ export async function getRecap(ctx: ServiceContext, sessionId: string): Promise<
     })
     .sort((a, b) => a.text.localeCompare(b.text, 'fr'));
 
+  // Directives remplies entre le début de la séance et sa fin (validation comprise).
+  const ledger = await loadLedger(ctx.db, s.profileId);
+  const end = (s.finishedAtUtc ?? ctx.clock.now()) + 120_000;
+  const window = sessionGains(ctx, ledger, s.startedAtUtc, end);
+  const xpBefore = totalXp(xpAwardsFrom(ledger.filter((c) => !window.completions.includes(c))), config.balance.quests.dailyXpCap);
+  const gains = { ...window, before: xpBefore };
+  const titles = await questTitles(ctx.db, s.profileId, window.completions.map((c) => c.questId));
+
   return {
     sessionId,
     civilDate: s.civilDate,
@@ -485,7 +502,9 @@ export async function getRecap(ctx: ServiceContext, sessionId: string): Promise<
     records: recordLines,
     rank: recap.newEvents.map((e) => rankEventText(ctx, e)).filter((t): t is string => t !== null),
     notices,
-    xpGained: 0,
+    quests: gains.completions.map((c) => ({ title: titles.get(c.questId) ?? c.templateId, xp: c.rewardXp, validation: c.validation })),
+    xpGained: gains.xp,
+    levelsReached: levelsGained(gains.before, gains.before + gains.xp, config.levelCosts),
     nextStep: nextStep(config, recap.after),
   };
 }
@@ -506,6 +525,8 @@ export async function finishSession(ctx: ServiceContext, sessionId: string, fini
       .set({ status: 'finished', finishedAtUtc: Math.max(now, s.startedAtUtc), finishKey, currentExerciseId: null, updatedAtUtc: now })
       .where(eq(session.id, sessionId));
     await recomputeDerived(tx, ctx, s.profileId);
+    // Même transaction : les directives remplies par la séance sont validées avec elle.
+    await syncQuests(tx, ctx, s.profileId);
   });
   return getRecap(ctx, sessionId);
 }
