@@ -11,6 +11,7 @@ import balanceJson from '../../config/balance.json';
 import exercisesJson from '../../config/exercises.json';
 import questsJson from '../../config/quests.json';
 import loreJson from '../../config/lore.fr.json';
+import themeJson from '../../config/theme.json';
 import {
   EQUIPMENT,
   LOAD_MODES,
@@ -221,7 +222,18 @@ const loreSchema = z.object({
   }),
   loadModes: z.object(Object.fromEntries(LOAD_MODES.map((m) => [m, text])) as Record<(typeof LOAD_MODES)[number], typeof text>),
   explain: z.record(z.string(), text),
+  system: z.record(z.string(), z.union([text, z.object({ title: text, body: text })])),
 });
+
+/* ───────────────────────────── Thème ───────────────────────────── */
+
+const color = z.string().regex(/^(#[0-9a-fA-F]{6}|rgba?\([\d\s.,]+\))$/, 'couleur hexadécimale ou rgba attendue');
+const COLOR_KEYS = ['bg', 'bgGlow', 'panel', 'surface', 'line', 'text', 'muted', 'accent', 'accentDeep', 'ink', 'danger', 'seal', 'series'] as const;
+const themeSchema = z.object({
+  colors: z.object(Object.fromEntries(COLOR_KEYS.map((k) => [k, color])) as Record<(typeof COLOR_KEYS)[number], typeof color>),
+  tiers: z.object(Object.fromEntries(TIERS.map((t) => [t, color])) as Record<Tier, typeof color>),
+});
+export type Theme = z.infer<typeof themeSchema>;
 
 /* ───────────────────────────── Assemblage ───────────────────────────── */
 
@@ -242,6 +254,7 @@ export interface GameConfig {
   readonly loadCapRules: LoadCapRules;
   readonly recapTexts: RecapTexts;
   readonly lore: Lore;
+  readonly theme: Theme;
 }
 
 export interface RawConfig {
@@ -250,6 +263,7 @@ export interface RawConfig {
   readonly exercises: unknown;
   readonly quests: unknown;
   readonly lore: unknown;
+  readonly theme?: unknown;
 }
 
 function parse<T>(name: string, schema: z.ZodType<T>, value: unknown, issues: string[]): T | null {
@@ -270,7 +284,8 @@ export function buildGameConfig(raw: RawConfig): GameConfig {
   const exercises = parse('exercises', exercisesSchema, raw.exercises, issues);
   const quests = parse('quests', questsSchema, raw.quests, issues);
   const lore = parse('lore', loreSchema, raw.lore, issues);
-  if (!bareme || !balance || !exercises || !quests || !lore) throw new ConfigError(issues);
+  const theme = parse('theme', themeSchema, raw.theme ?? themeJson, issues);
+  if (!bareme || !balance || !exercises || !quests || !lore || !theme) throw new ConfigError(issues);
 
   // Barème : seuils et bornes strictement croissants, E à 0, références d'axes valides.
   const thresholds = TIERS.map((t) => bareme.rankThresholds[t]);
@@ -379,6 +394,7 @@ export function buildGameConfig(raw: RawConfig): GameConfig {
     },
     recapTexts: lore.recap,
     lore,
+    theme,
   };
 }
 
@@ -392,6 +408,7 @@ export function loadGameConfig(): GameConfig {
     exercises: exercisesJson,
     quests: questsJson,
     lore: loreJson,
+    theme: themeJson,
   });
   return cached;
 }

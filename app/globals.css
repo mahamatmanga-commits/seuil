@@ -1,31 +1,119 @@
 @import 'tailwindcss';
 
-/* Phase 2 : sobre et lisible. La direction artistique complète arrive en phase 3. */
-:root {
-  color-scheme: dark;
-  --bg: #060a18;
-  --panel: #0d1630;
-  --line: #22406b;
-  --text: #e6eefc;
-  --muted: #8ea3c7;
-  --accent: #38e1ff;
-  --danger: #ff3d5e;
+/*
+ * Direction artistique : bleu nuit profond, panneaux translucides à bordure cyan lumineuse,
+ * coins coupés en biseau, capitales condensées pour la Vigie, chiffres tabulaires.
+ * Les couleurs viennent de config/theme.json (variables posées sur <html>).
+ */
+
+@theme {
+  --font-sans: 'Barlow', ui-sans-serif, system-ui, sans-serif;
+  --font-system: 'Barlow Condensed', 'Barlow', ui-sans-serif, sans-serif;
 }
 
-html,
-body {
-  background: var(--bg);
-  color: var(--text);
+@utility font-system {
+  font-family: var(--font-system);
 }
 
-/* Le défilement vers un élément tient compte de la barre de navigation basse. */
 html {
+  color-scheme: dark;
+  /* Le défilement vers un élément tient compte de la barre de navigation basse. */
   scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
 }
 
 body {
+  background:
+    radial-gradient(ellipse 120% 60% at 50% -10%, var(--bg-glow), transparent 70%),
+    linear-gradient(transparent 0 calc(100% - 1px), color-mix(in oklab, var(--line) 22%, transparent) 0) 0 0 / 100% 48px,
+    var(--bg);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* ───────── Biseaux ───────── */
+
+.bevel {
+  --cut: 14px;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+}
+.bevel-sm {
+  --cut: 9px;
+}
+.bevel-xs {
+  --cut: 6px;
+}
+
+/* Cadre d'un pixel qui épouse le biseau (polygone évidé, règle evenodd). */
+.bevel-frame {
+  --cut: 14px;
+  --b: 1px;
+  --d: calc(var(--b) * 0.4142);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(135deg, var(--tone), color-mix(in oklab, var(--tone) 35%, transparent) 55%, var(--tone));
+  clip-path: polygon(
+    evenodd,
+    var(--cut) 0,
+    100% 0,
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    0 100%,
+    0 var(--cut),
+    var(--cut) 0,
+    calc(var(--cut) + var(--d)) var(--b),
+    var(--b) calc(var(--cut) + var(--d)),
+    var(--b) calc(100% - var(--b)),
+    calc(100% - var(--cut) - var(--d)) calc(100% - var(--b)),
+    calc(100% - var(--b)) calc(100% - var(--cut) - var(--d)),
+    calc(100% - var(--b)) var(--b),
+    calc(var(--cut) + var(--d)) var(--b)
+  );
+}
+
+.panel-surface {
+  background: var(--panel);
+  backdrop-filter: blur(6px);
+}
+
+.glow {
+  filter: drop-shadow(0 0 7px color-mix(in oklab, var(--tone) 30%, transparent));
+}
+
+.tone-accent {
+  --tone: var(--accent);
+}
+.tone-danger {
+  --tone: var(--danger);
+}
+.tone-seal {
+  --tone: var(--seal);
+}
+.tone-quiet {
+  --tone: var(--line);
+  --tone-text: var(--muted);
+}
+
+/* Balayage lumineux des panneaux de la Vigie. */
+@keyframes sweep {
+  from {
+    transform: translateX(-120%);
+  }
+  to {
+    transform: translateX(120%);
+  }
+}
+.sweep::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, color-mix(in oklab, var(--tone) 35%, transparent) 50%, transparent 70%);
+  animation: sweep 900ms ease-out 1;
+  pointer-events: none;
+  transform: translateX(120%);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -33,6 +121,7 @@ body {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }

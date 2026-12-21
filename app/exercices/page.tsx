@@ -117,7 +117,7 @@ export default function ExercisesPage() {
 
   return (
     <Shell>
-      <h1 className="mb-4 text-xl font-bold">Exercices</h1>
+      <h1 className="font-system mb-4 text-2xl tracking-[0.12em] uppercase">Exercices</h1>
       <div className="mb-3 flex flex-wrap gap-2">
         <Toggle pressed={onlyMine} onChange={setOnlyMine}>
           Mon matériel

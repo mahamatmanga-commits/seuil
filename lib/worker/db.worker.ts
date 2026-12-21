@@ -8,7 +8,7 @@ import { oo1Runner, type Oo1Database, type SqlRunner } from '../db/runner';
 import { bootServices, type Services } from '../services';
 import { ServiceError } from '../services/context';
 import { systemClock } from '../platform/clock';
-import type { WorkerRequest, WorkerResponse } from './protocol';
+import { DEMO_DATABASE, type WorkerRequest, type WorkerResponse } from './protocol';
 
 type InitWithOptions = (options: { locateFile: (file: string) => string }) => ReturnType<typeof sqlite3InitModule>;
 
@@ -21,10 +21,11 @@ const scope = self as unknown as {
 let runner: SqlRunner | null = null;
 let services: Services | null = null;
 let queue: Promise<void> = Promise.resolve();
+let pool: { OpfsSAHPoolDb: new (path: string) => unknown } | null = null;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function open(database: string): Promise<void> {
+async function installPool() {
   const sqlite3 = await (sqlite3InitModule as unknown as InitWithOptions)({
     locateFile: (file) => new URL(`/${file}`, scope.location.origin).href,
   });
@@ -32,17 +33,23 @@ async function open(database: string): Promise<void> {
   let lastError: unknown = null;
   for (let attempt = 0; attempt < 15; attempt++) {
     try {
-      const pool = await sqlite3.installOpfsSAHPoolVfs({ name: 'seuil', preserveOnInitFailure: true, forceReinitIfPreviouslyFailed: true } as never);
-      const db = new pool.OpfsSAHPoolDb(`/${database}`) as unknown as Oo1Database;
-      runner = oo1Runner(db);
-      services = (await bootServices(runner, systemClock)).services;
-      return;
+      return (await sqlite3.installOpfsSAHPoolVfs({ name: 'seuil', preserveOnInitFailure: true, forceReinitIfPreviouslyFailed: true } as never)) as never;
     } catch (error) {
       lastError = error;
       await sleep(200);
     }
   }
   throw lastError;
+}
+
+/** Ouvre (ou change de) fichier de base : vraies données ou démo, jamais les deux. */
+async function open(database: string): Promise<void> {
+  pool ??= await installPool();
+  runner?.close();
+  services = null;
+  const db = new pool!.OpfsSAHPoolDb(`/${database}`) as unknown as Oo1Database;
+  runner = oo1Runner(db);
+  services = (await bootServices(runner, systemClock, undefined, undefined, { isDemo: database === DEMO_DATABASE })).services;
 }
 
 function toWorkerError(error: unknown) {

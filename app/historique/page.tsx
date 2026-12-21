@@ -7,7 +7,9 @@ import { useState } from 'react';
 import { RecapPanel } from '@/components/recap-panel';
 import { Shell } from '@/components/shell';
 import { Button, ErrorText, Muted, Panel } from '@/components/ui';
+import { ScoreChart } from '@/components/charts/score-chart';
 import { SetRow } from '@/components/tracker';
+import { loadGameConfig } from '@/lib/config';
 import { frDate } from '@/lib/client/format';
 import { useDbQuery, useMutation } from '@/lib/client/hooks';
 import type { ExerciseView } from '@/lib/services/exercises';
@@ -53,6 +55,8 @@ function SessionDetail({ entry, names, unit }: { readonly entry: HistoryEntry; r
   );
 }
 
+const thresholds = loadGameConfig().bareme.rankThresholds;
+
 export default function HistoryPage() {
   const app = useDbQuery((db) => db.call('getAppState'), []);
   const profileId = app.data?.profile?.id ?? null;
@@ -66,7 +70,12 @@ export default function HistoryPage() {
 
   return (
     <Shell>
-      <h1 className="mb-4 text-xl font-bold">Historique</h1>
+      <h1 className="font-system mb-4 text-2xl tracking-[0.12em] uppercase">Historique</h1>
+
+      <Panel title="Courbe du score" testId="history-curve">
+        <ScoreChart data={status.data?.history ?? []} thresholds={thresholds} />
+        <Muted className="mt-1">Score courant de chaque jour, recalculé et stocké quotidiennement. Lignes pointillées : seuils de rang. {status.data?.baremeLabel}</Muted>
+      </Panel>
 
       <Panel title="Journal des séances" testId="history-sessions">
         {sessions.data?.length === 0 && <Muted>Aucune séance pour l’instant.</Muted>}
@@ -104,7 +113,7 @@ export default function HistoryPage() {
       </Panel>
 
       <Panel title="Score jour par jour" testId="history-scores">
-        <Muted>{status.data?.baremeLabel}</Muted>
+        <Muted>Vue tableau des 14 derniers jours.</Muted>
         <ul className="mt-2 text-sm">
           {(status.data?.history ?? [])
             .slice(-14)

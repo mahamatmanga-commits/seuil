@@ -35,5 +35,12 @@ export const MIGRATIONS: readonly BundledMigration[] = [
       "CREATE INDEX `set_session` ON `workout_set` (`session_id`);",
       "CREATE INDEX `set_profile_exercise` ON `workout_set` (`profile_id`,`exercise_id`);"
     ]
+  },
+  {
+    "tag": "0001_seen_event",
+    "hash": "0d843eab3c582ea78a9014b3afae4f342484b6ca7feb5f2fd4cf719532a80193",
+    "statements": [
+      "CREATE TABLE `seen_event` (\n\t`profile_id` text NOT NULL,\n\t`event_id` text NOT NULL,\n\t`seen_at_utc` integer NOT NULL,\n\tPRIMARY KEY(`profile_id`, `event_id`),\n\tFOREIGN KEY (`profile_id`) REFERENCES `profile`(`id`) ON UPDATE no action ON DELETE cascade\n);"
+    ]
   }
 ];

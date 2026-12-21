@@ -18,6 +18,7 @@ import {
   profileEquipment,
   restPeriod,
   scoreSnapshot,
+  seenEvent,
   session,
   trackedExercise,
   workoutSet,
@@ -42,6 +43,7 @@ const TABLES = {
   exercise,
   session,
   workoutSet,
+  seenEvent,
 } as const;
 type TableName = keyof typeof TABLES;
 const TABLE_NAMES = Object.keys(TABLES) as TableName[];
@@ -82,7 +84,11 @@ const rowSchemas: Record<TableName, RowSchema> = {
   }),
   session: createInsertSchema(session, { civilDate: civil }),
   workoutSet: createInsertSchema(workoutSet),
+  seenEvent: createInsertSchema(seenEvent),
 } as unknown as Record<TableName, RowSchema>;
+
+/** Tables apparues après la version 1 du format : absentes d'un ancien export, elles valent []. */
+const OPTIONAL_TABLES = new Set<TableName>(['seenEvent']);
 
 const envelope = z.object({
   format: z.literal(EXPORT_FORMAT),
@@ -162,7 +168,7 @@ export async function validateImport(ctx: ServiceContext, text: string): Promise
 
   const rows = {} as Rows;
   for (const name of TABLE_NAMES) {
-    const raw = head.data.data[name];
+    const raw = head.data.data[name] ?? (OPTIONAL_TABLES.has(name) ? [] : undefined);
     if (raw === undefined) {
       errors.push(`Table ${name} absente.`);
       continue;
@@ -204,6 +210,7 @@ export async function validateImport(ctx: ServiceContext, text: string): Promise
   owned('exercise', rows.exercise);
   owned('session', rows.session);
   owned('workoutSet', rows.workoutSet);
+  owned('seenEvent', rows.seenEvent);
   const builtIn = new Set(ctx.config.exerciseList.map((e) => e.id as string));
   const exercises = new Set([...builtIn, ...rows.exercise.map((r) => r.id)]);
   for (const r of rows.exercise) if (builtIn.has(r.id)) errors.push(`exercise : ${r.id} remplace un exercice livré`);
@@ -246,7 +253,8 @@ export async function validateImport(ctx: ServiceContext, text: string): Promise
 
 /* ───────────────────────────── Remplacement ───────────────────────────── */
 
-async function clearUserData(q: Q): Promise<void> {
+export async function clearUserData(q: Q): Promise<void> {
+  await q.delete(seenEvent);
   await q.delete(workoutSet);
   await q.delete(session);
   await q.delete(personalRecord);

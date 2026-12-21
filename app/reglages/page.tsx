@@ -2,6 +2,7 @@
 /**
  * Réglages : profil, poids de corps, pénalités, minuteur, export et import, données locales.
  */
+import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { ProfileForm } from '@/components/profile-form';
 import { Shell } from '@/components/shell';
@@ -9,6 +10,7 @@ import { Button, ErrorText, Muted, Panel, Toggle, inputClass } from '@/component
 import { parseLoadInput } from '@/lib/engine';
 import { frDate, loadText } from '@/lib/client/format';
 import { useDbQuery, useMutation } from '@/lib/client/hooks';
+import { useDbStore } from '@/lib/client/store';
 import type { ImportPreview } from '@/lib/services/transfer';
 
 function download(name: string, text: string) {
@@ -140,6 +142,31 @@ function TransferPanel() {
   );
 }
 
+function DemoPanel() {
+  const mode = useDbStore((s) => s.mode);
+  const switchMode = useDbStore((s) => s.switchMode);
+  const router = useRouter();
+  return (
+    <Panel title="Démo" tone="seal">
+      <Muted>
+        {mode === 'demo'
+          ? 'Tu es dans la démo : une saison fictive, dans une base séparée. En sortir ne touche à rien.'
+          : 'Une saison fictive déjà commencée, dans une base séparée : tes données ne sont ni lues ni modifiées.'}
+      </Muted>
+      <Button
+        className="mt-3 w-full"
+        data-testid="toggle-demo"
+        onClick={async () => {
+          await switchMode(mode === 'demo' ? 'real' : 'demo');
+          router.push('/');
+        }}
+      >
+        {mode === 'demo' ? 'Quitter la démo' : 'Essayer la démo'}
+      </Button>
+    </Panel>
+  );
+}
+
 export default function SettingsPage() {
   const app = useDbQuery((db) => db.call('getAppState'), []);
   const profile = app.data?.profile ?? null;
@@ -150,7 +177,7 @@ export default function SettingsPage() {
 
   return (
     <Shell>
-      <h1 className="mb-4 text-xl font-bold">Réglages</h1>
+      <h1 className="font-system mb-4 text-2xl tracking-[0.12em] uppercase">Réglages</h1>
       {profile !== null && (
         <>
           <Panel title="Poids de corps">
@@ -230,6 +257,7 @@ export default function SettingsPage() {
       )}
       <ErrorText>{save.error}</ErrorText>
       <TransferPanel />
+      <DemoPanel />
     </Shell>
   );
 }

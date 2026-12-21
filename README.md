@@ -12,7 +12,7 @@ L'univers est original : les noms, les textes et la terminologie sont centralis�
 | --- | --- | --- |
 | 1 | Moteur de jeu (`lib/engine/`), configuration, tests | **Terminée** |
 | 2 | Tracker : base SQLite locale, saisie de séance, bibliothèque d'exercices, historique, export/import | **Terminée** |
-| 3 | Panneau de statut, direction artistique, animations de la Vigie | À faire |
+| 3 | Panneau de statut, direction artistique, messages de la Vigie, courbe du score, démo | **Terminée** |
 | 4 | Quêtes branchées sur l'interface : validation, série, zone rouge, Veille | À faire |
 | 5 | Failles, épreuves, brèches, titres | À faire |
 | 6 | PWA : installation, hors ligne, carte de rang PNG | À faire |
@@ -94,8 +94,10 @@ Le rapport de couverture HTML est écrit dans `coverage/index.html`.
 ## Organisation
 
 ```
-app/            Pages Next.js (export statique, 100 % client) : accueil, bienvenue, séance, historique, exercices, réglages
-components/     Interface : tracker, bilan, minuteur de repos, formulaire de profil, primitives
+app/            Pages Next.js (export statique, 100 % client) : statut, bienvenue, séance, historique, exercices, réglages
+components/     Interface : statut, tracker, bilan, Vigie (system-overlay), emblèmes de rang, icônes géométriques
+  ui/           Primitives shadcn/ui (Button, Progress) restylées : biseaux, cyan lumineux, capitales condensées
+  charts/       Radar des statistiques et courbe du score (SVG)
 lib/engine/     Moteur de jeu : TypeScript pur, aucun import hors du dossier, aucune lecture de l'heure
   units/        grammes, fractions exactes (BigInt), saisie des charges
   time/         dates civiles, minuit local, changements d'heure
@@ -111,7 +113,7 @@ lib/services/   Services applicatifs : profil, exercices, séances, bilan, expor
 lib/worker/     Web Worker propriétaire de la base (SQLite WebAssembly dans l'OPFS)
 lib/client/     Client RPC typé, verrou d'onglet, hooks React, état Zustand
 lib/config/     Lecture et validation (zod) des fichiers de config/
-config/         Barème versionné, équilibrage, exercices, quêtes, univers : modifiables sans code
+config/         Barème versionné, équilibrage, exercices, quêtes, univers, couleurs (theme.json) : modifiables sans code
 tests/          Vitest : moteur (100 %), configuration, services sur SQLite en mémoire
 e2e/            Playwright : parcours mobiles sur le build statique
 docs/REGLES.md  Les règles du jeu : barème, rang, épreuve, pénalités, XP, statistiques, quêtes
@@ -125,6 +127,14 @@ docs/REGLES.md  Les règles du jeu : barème, rang, épreuve, pénalités, XP, s
 - **Le calcul est exact.** Les grammes et les centièmes sont des entiers, les fractions passent en BigInt, et l'arrondi se fait une seule fois, demi vers le haut.
 - **Tout est recalculé depuis les sources.** Rang, records, épreuves et XP sont rejoués à partir des séances et des validations, jamais tirés d'un compteur. Corriger une série consiste simplement à rejouer.
 - **Le barème est une convention de jeu**, affichée « Barème de jeu v1 » : il n'y a ni percentile, ni population de référence.
+
+## Démo
+
+À la première ouverture (ou depuis Réglages), « Essayer avec une saison déjà commencée » ouvre une saison fictive de neuf semaines, régénérée à chaque entrée.
+
+- **Exemple de référence** : il est reproduit sur les deux dernières séances de couché.
+- **Base séparée** : la démo vit dans son propre fichier (`demo.sqlite3`). Le repère « Démo » reste affiché sur tous les écrans, et en sortir ne touche pas aux vraies données.
+- **Garde-fou** : la génération de la démo refuse de s'exécuter dans la vraie base.
 
 ## Données
 

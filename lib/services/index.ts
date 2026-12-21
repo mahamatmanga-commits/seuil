@@ -8,6 +8,8 @@ import { migrate } from '../db/migrate';
 import type { SqlRunner } from '../db/runner';
 import type { Clock } from '../platform/clock';
 import { createContext, type ServiceContext } from './context';
+import * as demo from './demo';
+import * as events from './events';
 import * as exercises from './exercises';
 import * as profile from './profile';
 import { seedReference } from './reference';
@@ -16,8 +18,14 @@ import * as status from './status';
 import * as transfer from './transfer';
 
 /** Lie chaque service au contexte : l'interface n'a jamais accès à la base. */
-export function createServices(ctx: ServiceContext) {
+export function createServices(ctx: ServiceContext, options: { readonly isDemo?: boolean } = {}) {
+  const isDemo = options.isDemo === true;
   return {
+    isDemo: async () => isDemo,
+    resetDemo: () => demo.resetDemo(ctx, isDemo),
+    pendingMessages: (profileId: string) => events.pendingMessages(ctx, profileId),
+    markSeen: (profileId: string, ids: readonly string[]) => events.markSeen(ctx, profileId, ids),
+
     getAppState: () => status.getAppState(ctx),
     refreshDaily: (profileId: string) => status.refreshDaily(ctx, profileId),
     getStatus: (profileId: string) => status.getStatus(ctx, profileId),
@@ -68,9 +76,15 @@ export type Services = ReturnType<typeof createServices>;
 export type ServiceName = keyof Services;
 
 /** Ouvre la base : migrations, données de référence, services prêts à l'emploi. */
-export async function bootServices(runner: SqlRunner, clock: Clock, config?: GameConfig, newId?: () => string) {
+export async function bootServices(
+  runner: SqlRunner,
+  clock: Clock,
+  config?: GameConfig,
+  newId?: () => string,
+  options: { readonly isDemo?: boolean } = {},
+) {
   migrate(runner);
   const ctx = createContext(createDb(runner), clock, config, newId);
   await seedReference(ctx);
-  return { ctx, services: createServices(ctx) };
+  return { ctx, services: createServices(ctx, options) };
 }

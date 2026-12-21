@@ -129,5 +129,40 @@
     "noRankEffect": "Aucun effet sur le score ni sur le rang.",
     "none": "aucun",
     "notEvaluated": "non évalué"
+  },
+  "system": {
+    "sealGranted": {
+      "title": "Sceau {tier} confirmé",
+      "body": "Le seuil {tier} a tenu une seconde fois. L'insigne est acquis."
+    },
+    "sealPartial": {
+      "title": "Sceau {tier} confirmé",
+      "body": "Le seuil {tier} a tenu. L'épreuve continue vers le rang visé."
+    },
+    "trialOpened": {
+      "title": "Épreuve du Seuil",
+      "body": "Rang {tier} atteint. Pour le sceller : une autre séance, un autre jour, sur {axes}."
+    },
+    "trialAttempt": {
+      "title": "Épreuve du Seuil",
+      "body": "Mesure enregistrée : {points} pts pour {threshold} requis. L'épreuve reste ouverte."
+    },
+    "trialRetargeted": {
+      "title": "Épreuve du Seuil",
+      "body": "Cible ajustée : {from} → {to}."
+    },
+    "trialClosed": {
+      "title": "Épreuve close",
+      "body": "Le score courant est repassé sous le seuil. L'insigne acquis ne change pas."
+    },
+    "record": {
+      "title": "Nouvelle marque",
+      "body": "{exercise} : {value}"
+    },
+    "dismiss": "Compris",
+    "skipped": "{count} événements antérieurs ont été consignés sans être rejoués.",
+    "demo": "Démo",
+    "demoExit": "Quitter la démo",
+    "demoNotice": "Saison fictive, isolée de tes données. En sortir ne touche à rien."
   }
 }

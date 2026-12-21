@@ -5,24 +5,29 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { IconHistory, IconLibrary, IconSession, IconSettings, IconStatus } from './icons';
+import { DemoBadge } from './demo-badge';
+import { SystemOverlay } from './system-overlay';
 
 const NAV = [
-  { href: '/', label: 'Accueil' },
-  { href: '/seance/', label: 'Séance' },
-  { href: '/historique/', label: 'Historique' },
-  { href: '/exercices/', label: 'Exercices' },
-  { href: '/reglages/', label: 'Réglages' },
+  { href: '/', label: 'Statut', Icon: IconStatus },
+  { href: '/seance/', label: 'Séance', Icon: IconSession },
+  { href: '/historique/', label: 'Historique', Icon: IconHistory },
+  { href: '/exercices/', label: 'Exercices', Icon: IconLibrary },
+  { href: '/reglages/', label: 'Réglages', Icon: IconSettings },
 ] as const;
 
 export function Shell({ children, nav = true }: { readonly children: ReactNode; readonly nav?: boolean }) {
   const path = usePathname();
   return (
     <>
+      <DemoBadge />
+      <SystemOverlay />
       <main className={`mx-auto w-full max-w-xl px-4 pt-4 ${nav ? 'pb-28' : 'pb-8'}`}>{children}</main>
       {nav && (
         <nav
           aria-label="Navigation principale"
-          className="fixed inset-x-0 bottom-0 z-10 border-t border-[var(--line)] bg-[var(--bg)] pb-[env(safe-area-inset-bottom)]"
+          className="fixed inset-x-0 bottom-0 z-10 border-t border-[var(--accent)]/30 bg-[var(--bg)]/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(0,0,0,0.5)] backdrop-blur"
         >
           <ul className="mx-auto grid max-w-xl grid-cols-5">
             {NAV.map((item) => {
@@ -32,8 +37,9 @@ export function Shell({ children, nav = true }: { readonly children: ReactNode; 
                   <Link
                     href={item.href}
                     aria-current={active ? 'page' : undefined}
-                    className={`flex min-h-14 items-center justify-center px-1 text-center text-xs ${active ? 'font-bold text-[var(--accent)]' : 'text-[var(--muted)]'}`}
+                    className={`font-system flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-center text-[11px] tracking-wider uppercase ${active ? 'text-[var(--accent)] drop-shadow-[0_0_6px_var(--accent)]' : 'text-[var(--muted)]'}`}
                   >
+                    <item.Icon size={20} />
                     {item.label}
                   </Link>
                 </li>

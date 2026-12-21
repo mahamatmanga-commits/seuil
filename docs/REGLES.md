@@ -283,7 +283,25 @@ Les objectifs hebdomadaires s'adaptent aux jours prévus restants à partir du j
 - Aucune charge suggérée ne dépasse de plus de 5 % le dernier record constaté (`guards/load-cap.ts`, arrondi au pas de 0,5 kg). En phase 1, les directives ne suggèrent que des charges déjà réalisées.
 - Aucun outil publicitaire, aucun transfert externe de données personnelles, aucun faux classement communautaire.
 
-## 9. Où changer quoi
+## 9. Messages de la Vigie
+
+La Vigie n'envoie pas de notifications éphémères (« toasts »). Ses messages sont des panneaux qui se matérialisent au centre, avec un balayage lumineux, et bloquent l'interface une seconde avant de pouvoir être fermés.
+
+| Événement | Affichage |
+| --- | --- |
+| Sceau confirmé (passage de rang) | Plein écran, emblème du rang |
+| Marque battue (record) | Plein écran |
+| Épreuve ouverte, tentative, cible ajustée, épreuve close | Panneau central |
+
+Règles d'affichage :
+- Les événements sont recalculés depuis les sources. Un événement vu est consigné et n'est jamais rejoué, même après un export puis un réimport.
+- Rien ne s'affiche pendant une séance en cours : les marques apparaissent à la fin, avec le bilan. Il n'y a jamais de plein écran entre deux séries.
+- Au-delà de trois événements en attente (après un import, par exemple), les plus anciens sont consignés sans animation.
+- Avec la préférence « réduire les animations », le panneau apparaît sans mouvement ; le blocage d'une seconde est conservé.
+
+Les textes sont dans `config/lore.fr.json` (section `system`). La Vigie constate, elle ne fait pas la morale.
+
+## 10. Où changer quoi
 
 | Fichier | Contenu |
 | --- | --- |
@@ -291,6 +309,7 @@ Les objectifs hebdomadaires s'adaptent aux jours prévus restants à partir du j
 | `config/balance.json` | Niveau, récompenses, plafonds, pénalités, rouille, garde-fous, statistiques, brèches, failles |
 | `config/quests.json` | Modèles de directives et d'objectifs, textes du générateur |
 | `config/exercises.json` | Exercices, groupes musculaires, matériel, mode de saisie de la charge |
-| `config/lore.fr.json` | Nom de l'application et de l'entité, terminologie, textes de jeu |
+| `config/lore.fr.json` | Nom de l'application et de l'entité, terminologie, textes de jeu et messages de la Vigie |
+| `config/theme.json` | Couleurs de l'interface, des rangs et des données (la couleur des courbes est validée pour le fond sombre) |
 
 Une configuration invalide est refusée au chargement, avec la liste complète des problèmes (`lib/config`).

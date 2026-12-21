@@ -30,3 +30,9 @@ export async function expectNotCovered(page: Page, testId: string) {
   });
   expect(covered, `${testId} est recouvert`).toBe(false);
 }
+
+/** Aucun débordement horizontal : sinon la page s'élargit et la navigation fixe sort de l'écran. */
+export async function expectNoHorizontalOverflow(page: Page) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow, 'débordement horizontal').toBeLessThanOrEqual(0);
+}

@@ -1,0 +1,28 @@
+{
+  "_doc": "Couleurs de l'interface, appliquées en variables CSS. Modifiables sans toucher au code. 'series' est la couleur des données (courbe, radar) : validée pour le fond sombre (bande de luminosité OKLCH 0,48-0,70, contraste ≥ 3:1).",
+  "colors": {
+    "bg": "#050915",
+    "bgGlow": "#0c2048",
+    "panel": "rgba(10, 22, 48, 0.72)",
+    "surface": "#0a1430",
+    "line": "#1d3a66",
+    "text": "#e6eefc",
+    "muted": "#8ea3c7",
+    "accent": "#38e1ff",
+    "accentDeep": "#1287b0",
+    "ink": "#04101f",
+    "danger": "#ff3d5e",
+    "seal": "#e9c46a",
+    "series": "#22a9d2"
+  },
+  "tiers": {
+    "E": "#8ea3c7",
+    "D": "#6fd3a8",
+    "C": "#38e1ff",
+    "B": "#5b8cff",
+    "A": "#a77bff",
+    "S": "#ff7ad9",
+    "SS": "#ffb35c",
+    "SSS": "#e9c46a"
+  }
+}

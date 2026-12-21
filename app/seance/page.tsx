@@ -61,7 +61,7 @@ export default function SessionPage() {
 
   return (
     <Shell>
-      <h1 className="mb-4 text-xl font-bold">Séance</h1>
+      <h1 className="font-system mb-4 text-2xl tracking-[0.12em] uppercase">Séance</h1>
       <Button variant="primary" big disabled={start.pending} onClick={() => start.run((db) => db.call('startSession', profile.id))} data-testid="start-session">
         Démarrer la séance
       </Button>

@@ -36,7 +36,7 @@ describe('export JSON complet et versionné', () => {
   it('contient toutes les données sources, pas les dérivées', async () => {
     const { s } = await populated();
     const file = JSON.parse(await s.exportJson());
-    expect(file).toMatchObject({ format: 'seuil-export', version: 1, app: { name: 'SEUIL', baremeVersion: 'v1', schema: '0000_initial' } });
+    expect(file).toMatchObject({ format: 'seuil-export', version: 1, app: { name: 'SEUIL', baremeVersion: 'v1', schema: '0001_seen_event' } });
     expect(Object.keys(file.data)).toEqual([
       'profile',
       'profileEquipment',
@@ -48,6 +48,7 @@ describe('export JSON complet et versionné', () => {
       'exercise',
       'session',
       'workoutSet',
+      'seenEvent',
     ]);
     expect(file.data.session).toHaveLength(2);
     expect(file.data.workoutSet).toHaveLength(3);
@@ -66,6 +67,13 @@ describe('export JSON complet et versionné', () => {
     expect(withoutDate(await s.exportJson())).toEqual(withoutDate(first));
     expect(await s.getStatus(p)).toEqual(statusBefore);
     expect((await s.getActiveSession(p))!.sets).toHaveLength(1);
+  });
+
+  it('un export plus ancien, sans la table des événements vus, reste accepté', async () => {
+    const { s } = await populated();
+    const file = JSON.parse(await s.exportJson());
+    delete file.data.seenEvent;
+    expect((await s.validateImport(JSON.stringify(file))).ok).toBe(true);
   });
 
   it('vers une base neuve, sur un autre appareil', async () => {
@@ -87,6 +95,7 @@ describe('import : un fichier invalide laisse les données intactes', () => {
     ['version trop récente', (f) => ({ ...f, version: 99 })],
     ['version inconnue', (f) => ({ ...f, version: 0 })],
     ['table absente', (f) => ({ ...f, data: { ...f.data, session: undefined } })],
+    ['événement vu d’un profil inconnu', (f) => ({ ...f, data: { ...f.data, seenEvent: [{ profileId: 'autre', eventId: 'x', seenAtUtc: 1 }] } })],
     ['énumération invalide', (f) => ({ ...f, data: { ...f.data, workoutSet: [{ ...f.data.workoutSet[0], kind: 'tricherie' }] } })],
     ['date invalide', (f) => ({ ...f, data: { ...f.data, session: [{ ...f.data.session[0], civilDate: '2026-13-40' }, f.data.session[1]] } })],
     ['série orpheline', (f) => ({ ...f, data: { ...f.data, workoutSet: [...f.data.workoutSet, { ...f.data.workoutSet[0], id: 'x', sessionId: 'absente' }] } })],

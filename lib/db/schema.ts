@@ -232,3 +232,14 @@ export const backup = table('backup', {
   reason: str('reason').notNull(),
   payload: str('payload').notNull(),
 });
+
+/** Événements déjà montrés par la Vigie : une animation vue n'est jamais rejouée. */
+export const seenEvent = table(
+  'seen_event',
+  {
+    profileId: id('profile_id').notNull().references(() => profile.id, { onDelete: 'cascade' }),
+    eventId: str('event_id').notNull(),
+    seenAtUtc: utcMs('seen_at_utc').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.profileId, t.eventId] })],
+);

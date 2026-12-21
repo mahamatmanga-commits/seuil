@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createProfile, expectNotCovered, startSession } from './helpers';
+import { createProfile, expectNoHorizontalOverflow, expectNotCovered, startSession } from './helpers';
 
 test('démarrer une séance, valider une série préremplie en un geste, finir, comprendre la variation', async ({ page }) => {
   await createProfile(page);
@@ -23,6 +23,8 @@ test('démarrer une séance, valider une série préremplie en un geste, finir, 
 
   await expectNotCovered(page, 'finish-session');
   await page.getByTestId('finish-session').click();
+  await expectNoHorizontalOverflow(page);
+  await expectNotCovered(page, 'confirm-finish');
   await page.getByTestId('confirm-finish').click();
   await expect(page.getByTestId('recap')).toBeVisible();
   await expect(page.getByTestId('recap-movement').first()).toContainText('Première mesure · 540 pts au couché');
@@ -33,7 +35,8 @@ test('démarrer une séance, valider une série préremplie en un geste, finir, 
   await expect(page.getByTestId('next-step')).toContainText('il manque Squat, Charnière de hanche');
 
   await page.getByRole('link', { name: 'Retour à l’accueil' }).click();
-  await expect(page.getByTestId('global-score')).toContainText('540 pts · provisoire · 1/3');
+  await expect(page.getByTestId('global-score')).toHaveText('540 pts');
+  await expect(page.getByTestId('rank-current')).toContainText('provisoire · 1/3');
 });
 
 test('fermeture au milieu d’une séance : reprise au bon exercice, rien de perdu', async ({ page }) => {
@@ -100,8 +103,8 @@ test('import d’un fichier corrompu : refusé, données intactes', async ({ pag
   await page.getByRole('link', { name: 'Réglages' }).click();
   await page.getByTestId('import-file').setInputFiles({ name: 'faux.json', mimeType: 'application/json', buffer: Buffer.from('{"format":"autre"}') });
   await expect(page.getByTestId('import-errors')).toContainText('Ce fichier n’est pas un export SEUIL.');
-  await page.getByRole('link', { name: 'Accueil' }).click();
-  await expect(page.getByRole('heading', { name: 'Bonjour Arpenteur' })).toBeVisible();
+  await page.getByRole('link', { name: 'Statut' }).click();
+  await expect(page.getByRole('heading', { name: 'Arpenteur' })).toBeVisible();
 });
 
 test('export puis réimport depuis l’interface', async ({ page }) => {

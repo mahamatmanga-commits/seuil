@@ -378,7 +378,7 @@ export function Tracker({
   return (
     <div data-testid="tracker">
       <div className="mb-2 flex items-baseline justify-between">
-        <h1 className="text-xl font-bold">Séance {session.origin === 'backfill' ? 'passée' : 'en cours'}</h1>
+        <h1 className="font-system text-2xl tracking-[0.12em] uppercase">Séance {session.origin === 'backfill' ? 'passée' : 'en cours'}</h1>
         <span className="text-sm text-[var(--muted)]">{frDate(session.civilDate)}</span>
       </div>
       {session.bodyweightG === null && (
@@ -462,7 +462,7 @@ export function Tracker({
             ))}
           </div>
           <ErrorText>{finish.error}</ErrorText>
-          <div className="flex gap-2">
+          <div className="flex flex-col gap-2">
             <Button
               variant="primary"
               big

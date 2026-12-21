@@ -3,7 +3,19 @@
  * Le score affiché vient des instantanés quotidiens stockés ; le détail, du moteur.
  */
 import { and, asc, eq, isNotNull } from 'drizzle-orm';
-import { computeScoreState, formatDecimal, frac, type CivilDate } from '../engine';
+import {
+  TIERS,
+  computeScoreState,
+  computeStats,
+  formatDecimal,
+  frac,
+  levelFromXp,
+  weeklyRegularity,
+  type CivilDate,
+  type LevelState,
+  type StatId,
+  type Tier,
+} from '../engine';
 import { appMeta, personalRecord, profile, scoreSnapshot, session } from '../db/schema';
 import { today, type ServiceContext } from './context';
 import { recomputeDerived } from './derived';
@@ -66,6 +78,9 @@ export async function refreshDaily(ctx: ServiceContext, profileId: string): Prom
 
 export interface StatusView {
   readonly today: string;
+  readonly pseudo: string;
+  /** Titre équipé (phase 5). */
+  readonly title: string | null;
   readonly baremeLabel: string;
   readonly global: {
     readonly status: 'complete' | 'provisional' | 'awaiting';
@@ -75,9 +90,25 @@ export interface StatusView {
     readonly covered: number;
     readonly total: number;
   };
-  readonly pointsToNext: number | null;
-  readonly seal: string | null;
-  readonly trial: { readonly target: string; readonly openedOn: string } | null;
+  /** Score courant : lettre et division tout de suite, même sans insigne. */
+  readonly current: {
+    readonly tier: Tier;
+    readonly division: string | null;
+    readonly range: { readonly from: number; readonly to: number };
+    readonly pointsToNext: number | null;
+    readonly next: string | null;
+    readonly nextRank: { readonly tier: Tier; readonly threshold: number; readonly pointsTo: number } | null;
+  } | null;
+  /** Insigne confirmé : conservé à vie. */
+  readonly seal: { readonly tier: Tier; readonly confirmedOn: string } | null;
+  /** Épreuve active : ce qu'il reste à faire pour sceller le rang. */
+  readonly trial: {
+    readonly target: Tier;
+    readonly threshold: number;
+    readonly openedOn: string;
+    readonly axes: readonly string[];
+    readonly failedAttempts: number;
+  } | null;
   readonly rust: { readonly percentOff: number; readonly floor: number } | null;
   readonly axes: readonly { readonly label: string; readonly status: string; readonly points: number | null }[];
   readonly movements: readonly {
@@ -88,6 +119,10 @@ export interface StatusView {
     readonly careerBest: { readonly points: number; readonly civilDate: string } | null;
     readonly lastMeasuredOn: string | null;
   }[];
+  /** Portrait de 0 à 100 ; n'entre dans aucun calcul de rang ni d'XP. null = non mesurée. */
+  readonly stats: Readonly<Record<StatId, number | null>>;
+  readonly statInfo: Readonly<Record<StatId, { readonly label: string; readonly name: string; readonly description: string }>>;
+  readonly level: LevelState;
   readonly nextStep: string;
   readonly measures: string;
   readonly doesNotMeasure: string;
@@ -96,9 +131,10 @@ export interface StatusView {
 
 export async function getStatus(ctx: ServiceContext, profileId: string): Promise<StatusView> {
   const facts = await loadProfileFacts(ctx.db, profileId);
-  const day = today(ctx);
+  const day = today(ctx) as CivilDate;
   const { config } = ctx;
-  const state = computeScoreState(scoreInputOf(facts, day as CivilDate), config.bareme, config.rustRules);
+  const input = scoreInputOf(facts, day);
+  const state = computeScoreState(input, config.bareme, config.rustRules);
   const history = await ctx.db
     .select({ civilDate: scoreSnapshot.civilDate, points: scoreSnapshot.currentPoints, status: scoreSnapshot.globalStatus })
     .from(scoreSnapshot)
@@ -106,8 +142,42 @@ export async function getStatus(ctx: ServiceContext, profileId: string): Promise
     .orderBy(asc(scoreSnapshot.civilDate));
   const g = state.global;
   const evaluatedCount = g.axes.filter((a) => a.value.status === 'evaluated').length;
+  const axisLabel = (id: string) => config.bareme.axes.find((a) => a.id === id)?.label ?? id;
+
+  const regularity = weeklyRegularity({
+    from: facts.profile.createdOn as CivilDate,
+    asOf: day,
+    trainingDays: new Set(facts.sessions.filter((s) => s.status === 'finished').map((s) => s.civilDate)),
+    planning: facts.planning,
+    restDays: input.restDays,
+  });
+  const stats = computeStats(
+    { asOf: day, sessions: facts.sessions, exercises: facts.exercises, movements: state.movements, regularityWeeks: regularity.weeks, streakDays: 0 },
+    config.statRules,
+  );
+
+  const p = state.position;
+  let current: StatusView['current'] = null;
+  if (p !== null && state.currentPoints !== null) {
+    const nextIndex = TIERS.indexOf(p.tier) + 1;
+    const nextTier = TIERS[nextIndex];
+    current = {
+      tier: p.tier,
+      division: p.division,
+      range: p.range,
+      pointsToNext: p.pointsToNext,
+      next: p.next === null ? null : p.next.division === null ? p.next.tier : `${p.next.tier} ${p.next.division}`,
+      nextRank:
+        nextTier === undefined
+          ? null
+          : { tier: nextTier, threshold: config.bareme.rankThresholds[nextTier], pointsTo: config.bareme.rankThresholds[nextTier] - state.currentPoints },
+    };
+  }
+  const trial = state.rank.trial;
   return {
     today: day,
+    pseudo: facts.profile.pseudo,
+    title: null,
     baremeLabel: explainText(config, 'baremeLabel', { version: config.bareme.version }),
     global: {
       status: g.status,
@@ -117,9 +187,12 @@ export async function getStatus(ctx: ServiceContext, profileId: string): Promise
       covered: evaluatedCount,
       total: g.axes.length,
     },
-    pointsToNext: state.position?.pointsToNext ?? null,
-    seal: state.rank.seal?.tier ?? null,
-    trial: state.rank.trial === null ? null : { target: state.rank.trial.target, openedOn: state.rank.trial.openedOn },
+    current,
+    seal: state.rank.seal === null ? null : { tier: state.rank.seal.tier, confirmedOn: state.rank.seal.confirmedOn },
+    trial:
+      trial === null
+        ? null
+        : { target: trial.target, threshold: trial.threshold, openedOn: trial.openedOn, axes: trial.triggeringAxes.map(axisLabel), failedAttempts: trial.failedAttempts },
     rust: state.rust === null || state.rust.percentOff === 0 ? null : { percentOff: state.rust.percentOff, floor: state.rust.floor },
     axes: g.axes.map((a) => ({
       label: a.label,
@@ -134,6 +207,10 @@ export async function getStatus(ctx: ServiceContext, profileId: string): Promise
       careerBest: m.careerBest === null ? null : { points: m.careerBest.points, civilDate: m.careerBest.civilDate },
       lastMeasuredOn: m.lastMeasuredOn,
     })),
+    // VOL repose sur la série de directives, qui arrive en phase 4 : non mesurée d'ici là.
+    stats: { ...stats, VOL: null },
+    statInfo: config.lore.stats,
+    level: levelFromXp(0, config.levelCosts),
     nextStep: nextStep(config, state),
     measures: config.lore.scoring.measures,
     doesNotMeasure: config.lore.scoring.doesNotMeasure,

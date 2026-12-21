@@ -3,6 +3,10 @@
  */
 import type { ServiceName } from '../services';
 
+/** Deux fichiers de base distincts : les vraies données et la démo ne se croisent jamais. */
+export const REAL_DATABASE = 'seuil.sqlite3';
+export const DEMO_DATABASE = 'demo.sqlite3';
+
 export type WorkerRequest =
   | { readonly kind: 'open'; readonly id: number; readonly database: string }
   | { readonly kind: 'call'; readonly id: number; readonly method: ServiceName; readonly args: readonly unknown[] }
