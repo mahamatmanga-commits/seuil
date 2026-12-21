@@ -29,11 +29,31 @@
     "streak": "Série"
   },
   "stats": {
-    "FOR": { "label": "FOR", "name": "Force", "description": "Moyenne des scores des mouvements classés, ramenée sur 100. Aucun percentile, aucune population de référence." },
-    "END": { "label": "END", "name": "Endurance", "description": "Répétitions de travail par semaine sur les quatre dernières semaines, hors cardio." },
-    "VIT": { "label": "VIT", "name": "Vitalité", "description": "Densité des séances (séries par heure) et minutes de cardio par semaine." },
-    "CON": { "label": "CON", "name": "Constance", "description": "Semaines qui respectent le planning et respect des 48 h de récupération." },
-    "VOL": { "label": "VOL", "name": "Volonté", "description": "Série de jours avec directive principale accomplie." }
+    "FOR": {
+      "label": "FOR",
+      "name": "Force",
+      "description": "Moyenne des scores des mouvements classés, ramenée sur 100. Aucun percentile, aucune population de référence."
+    },
+    "END": {
+      "label": "END",
+      "name": "Endurance",
+      "description": "Répétitions de travail par semaine sur les quatre dernières semaines, hors cardio."
+    },
+    "VIT": {
+      "label": "VIT",
+      "name": "Vitalité",
+      "description": "Densité des séances (séries par heure) et minutes de cardio par semaine."
+    },
+    "CON": {
+      "label": "CON",
+      "name": "Constance",
+      "description": "Semaines qui respectent le planning et respect des 48 h de récupération."
+    },
+    "VOL": {
+      "label": "VOL",
+      "name": "Volonté",
+      "description": "Série de jours avec directive principale accomplie."
+    }
   },
   "scoring": {
     "baremeLabel": "Barème de jeu {version}",
@@ -71,5 +91,43 @@
     "assisted": "Assistance (kg retirés)",
     "bodyweight": "Poids du corps",
     "duration": "Durée"
+  },
+  "explain": {
+    "baremeLabel": "Barème de jeu {version}",
+    "indexOneRep": "Indice de jeu : 1 répétition, charge réelle = {index}",
+    "indexReps": "Indice de jeu : {load} × ({divisor} + {reps}) / {divisor} = {index}",
+    "ratio": "Ratio : {index} / {bodyweight} de poids de corps = {ratio}",
+    "segment": "Entre {from} ({fromBound} → {fromPoints} pts) et {to} ({toBound} → {toPoints} pts)",
+    "capped": "Au-delà du plafond ({bound}) : {points} pts",
+    "exact": "Score exact {exact}, arrondi une seule fois : {points} pts",
+    "window": "Score retenu pour le mouvement : meilleur des {window} dernières séances, soit {points} pts",
+    "globalComplete": "Score global : moyenne de {values} = {points}",
+    "globalProvisional": "Score global provisoire ({covered}/{total}) : moyenne de {values} = {points}",
+    "globalAwaiting": "Score global : en attente de mesures",
+    "nextAwaiting": "Prochaine étape : une série de travail de 1 à 10 répétitions au couché ou au militaire, au squat arrière et au soulevé de terre.",
+    "nextProvisional": "Prochaine étape : il manque {missing} pour un score complet.",
+    "nextTrial": "Épreuve du Seuil ouverte vers {tier} : une autre séance, un autre jour, sur {axes}.",
+    "nextDivision": "Prochaine étape : {points} pts jusqu'à {target}.",
+    "nextTop": "Palier terminal atteint.",
+    "recordBeaten": "Nouvelle marque : {exercise}",
+    "recordFirst": "Première marque : {exercise}",
+    "recordIndex": "{load} × {reps} (indice {index})",
+    "recordReps": "{reps} répétitions",
+    "recordDuration": "{seconds} s",
+    "recordPrevious": "Précédente : {previous}",
+    "sealGranted": "Sceau {tier} obtenu",
+    "sealPartial": "Sceau {tier} obtenu, l'épreuve continue",
+    "trialOpened": "Épreuve du Seuil ouverte : {tier}",
+    "trialAttempt": "Épreuve du Seuil : {points} pts sur {threshold} requis",
+    "bodyweightMissing": "{movement} : poids à renseigner pour cette séance",
+    "deleteSet": "La série sera retirée du journal.",
+    "movementChange": "Score {movement} : {before} → {after}",
+    "careerChange": "Record de carrière {movement} : {before} → {after}",
+    "globalChange": "Score global : {before} → {after}",
+    "sealChange": "Sceau : {before} → {after}",
+    "recordChange": "Marque {exercise} : {before} → {after}",
+    "noRankEffect": "Aucun effet sur le score ni sur le rang.",
+    "none": "aucun",
+    "notEvaluated": "non évalué"
   }
 }

@@ -1,0 +1,38 @@
+@import 'tailwindcss';
+
+/* Phase 2 : sobre et lisible. La direction artistique complète arrive en phase 3. */
+:root {
+  color-scheme: dark;
+  --bg: #060a18;
+  --panel: #0d1630;
+  --line: #22406b;
+  --text: #e6eefc;
+  --muted: #8ea3c7;
+  --accent: #38e1ff;
+  --danger: #ff3d5e;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* Le défilement vers un élément tient compte de la barre de navigation basse. */
+html {
+  scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+}
+
+body {
+  font-variant-numeric: tabular-nums;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

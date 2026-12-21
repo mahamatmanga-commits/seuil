@@ -4,3 +4,7 @@ coverage/
 out/
 *.tsbuildinfo
 .DS_Store
+public/sqlite3.wasm
+next-env.d.ts
+test-results/
+playwright-report/

@@ -220,6 +220,7 @@ const loreSchema = z.object({
     movements: z.record(z.string(), text),
   }),
   loadModes: z.object(Object.fromEntries(LOAD_MODES.map((m) => [m, text])) as Record<(typeof LOAD_MODES)[number], typeof text>),
+  explain: z.record(z.string(), text),
 });
 
 /* ───────────────────────────── Assemblage ───────────────────────────── */

@@ -11,7 +11,7 @@ L'univers est original : les noms, les textes et la terminologie sont centralis�
 | Phase | Contenu | État |
 | --- | --- | --- |
 | 1 | Moteur de jeu (`lib/engine/`), configuration, tests | **Terminée** |
-| 2 | Tracker : schéma Drizzle, saisie de séance, bibliothèque d'exercices | À faire |
+| 2 | Tracker : base SQLite locale, saisie de séance, bibliothèque d'exercices, historique, export/import | **Terminée** |
 | 3 | Panneau de statut, direction artistique, animations de la Vigie | À faire |
 | 4 | Quêtes branchées sur l'interface : validation, série, zone rouge, Veille | À faire |
 | 5 | Failles, épreuves, brèches, titres | À faire |
@@ -21,6 +21,7 @@ L'univers est original : les noms, les textes et la terminologie sont centralis�
 
 - Node.js 22.12 ou plus récent
 - npm 10
+- Pour les tests de bout en bout : Chromium pour Playwright (`npx playwright install chromium` si besoin)
 
 ## Commandes
 
@@ -30,7 +31,25 @@ Installer les dépendances :
 npm install
 ```
 
-Lancer tous les tests :
+Lancer l'application en développement (http://localhost:3000) :
+
+```bash
+npm run dev
+```
+
+Construire la version statique (dossier `out/`) :
+
+```bash
+npm run build
+```
+
+Servir la version construite (http://localhost:4173) :
+
+```bash
+npm run serve
+```
+
+Lancer les tests unitaires et de services (moteur, configuration, base SQLite en mémoire) :
 
 ```bash
 npm test
@@ -54,10 +73,20 @@ Tout vérifier d'un coup, types puis tests et couverture :
 npm run check
 ```
 
-Lancer seulement les tests du moteur :
+Lancer les parcours de bout en bout sur mobile, 360 et 390 px de large. Construis d'abord l'application, Playwright la sert lui-même :
 
 ```bash
-npm run test:engine
+npm run build
+```
+
+```bash
+npm run e2e
+```
+
+Après une modification de `lib/db/schema.ts`, générer la migration et l'embarquer dans l'application :
+
+```bash
+npm run db:generate
 ```
 
 Le rapport de couverture HTML est écrit dans `coverage/index.html`.
@@ -65,6 +94,8 @@ Le rapport de couverture HTML est écrit dans `coverage/index.html`.
 ## Organisation
 
 ```
+app/            Pages Next.js (export statique, 100 % client) : accueil, bienvenue, séance, historique, exercices, réglages
+components/     Interface : tracker, bilan, minuteur de repos, formulaire de profil, primitives
 lib/engine/     Moteur de jeu : TypeScript pur, aucun import hors du dossier, aucune lecture de l'heure
   units/        grammes, fractions exactes (BigInt), saisie des charges
   time/         dates civiles, minuit local, changements d'heure
@@ -75,9 +106,14 @@ lib/engine/     Moteur de jeu : TypeScript pur, aucun import hors du dossier, au
   stats/        FOR, END, VIT, CON, VOL
   guards/       +5 % maximum, 48 h de récupération, 6 jours sur 7
   quests/       journées types, générateur quotidien et hebdomadaire, progression, validations
+lib/db/         Schéma Drizzle neutre (columns.ts seul lié à SQLite), migrations embarquées
+lib/services/   Services applicatifs : profil, exercices, séances, bilan, export/import, état
+lib/worker/     Web Worker propriétaire de la base (SQLite WebAssembly dans l'OPFS)
+lib/client/     Client RPC typé, verrou d'onglet, hooks React, état Zustand
 lib/config/     Lecture et validation (zod) des fichiers de config/
 config/         Barème versionné, équilibrage, exercices, quêtes, univers : modifiables sans code
-tests/          Tests Vitest (moteur, configuration, parcours de profils)
+tests/          Vitest : moteur (100 %), configuration, services sur SQLite en mémoire
+e2e/            Playwright : parcours mobiles sur le build statique
 docs/REGLES.md  Les règles du jeu : barème, rang, épreuve, pénalités, XP, statistiques, quêtes
 ```
 
@@ -92,4 +128,9 @@ docs/REGLES.md  Les règles du jeu : barème, rang, épreuve, pénalités, XP, s
 
 ## Données
 
-Les phases suivantes stockeront les données dans une base SQLite (WebAssembly) dans le navigateur, **locale à cet appareil** : effacer les données du navigateur les supprimera. Un export et un import JSON sont prévus en phase 2.
+Les données vivent dans une base SQLite (WebAssembly), dans le stockage privé du navigateur (OPFS). Elles sont **locales à cet appareil** : effacer les données du navigateur les supprime. Exporte-les depuis Réglages.
+
+- **Un seul onglet écrit à la fois** grâce à un verrou Web Locks. Un second onglet peut reprendre la main explicitement.
+- **Une base, un fil d'exécution.** Les services s'exécutent un par un dans le Web Worker, chacun dans sa transaction. Terminer une séance est idempotent ; une série porte un identifiant fourni par l'interface, donc un double appui ne la duplique pas.
+- **Export JSON complet et versionné.** L'import passe par une validation (forme, énumérations, dates, références, unicité), un aperçu et une confirmation, après une sauvegarde de secours automatique. Un fichier invalide laisse les données intactes.
+- **Le schéma reste portable vers Postgres.** Seul `lib/db/columns.ts` dépend de SQLite. Chaque table porte un `profile_id` et les identifiants sont des UUID v7.
