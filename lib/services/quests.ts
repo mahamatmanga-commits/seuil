@@ -12,7 +12,9 @@ import {
   completeQuest,
   computeScoreState,
   generateDailyPlan,
+  generatePortalQuest,
   generateWeeklyQuests,
+  portalOpens,
   isCompleted,
   nextMidnightUtc,
   planningOn,
@@ -34,9 +36,10 @@ import {
 } from '../engine';
 import { quest, questCompletion, restPeriod } from '../db/schema';
 import { recomputeDerived } from './derived';
+import { syncTitles } from './titles';
 import { ServiceError, today, type Q, type ServiceContext } from './context';
 import { loadProfileFacts, scoreInputOf, type ProfileFacts } from './facts';
-import { loadLedger, progressionOf, statsOf, type Progression } from './progression';
+import { loadDungeonAwards, loadLedger, progressionOf, statsOf, type Progression } from './progression';
 
 type QuestRow = typeof quest.$inferSelect;
 
@@ -47,6 +50,7 @@ const SLOT_LABELS: Record<QuestSlot, string> = {
   weekly1: 'Semaine',
   weekly2: 'Semaine',
   penalty: 'Zone rouge',
+  portal: 'Brèche',
 };
 
 const weekKey = (day: CivilDate) => `week:${weekStart(day)}`;
@@ -74,6 +78,11 @@ async function activeRows(q: Q, profileId: string, periodKeys: readonly string[]
     .where(and(eq(quest.profileId, profileId), eq(quest.status, 'active'), inArray(quest.periodKey, [...periodKeys])));
 }
 
+/** Directives du jour proprement dites : la brèche vit à part (24 h, hors génération quotidienne). */
+async function dayRows(q: Q, profileId: string, day: CivilDate): Promise<QuestRow[]> {
+  return (await activeRows(q, profileId, [day])).filter((r) => r.slot !== 'portal');
+}
+
 interface Snapshot {
   readonly day: CivilDate;
   readonly facts: ProfileFacts;
@@ -85,7 +94,7 @@ async function snapshot(q: Q, ctx: ServiceContext, profileId: string): Promise<S
   const day = today(ctx);
   const facts = await loadProfileFacts(q, profileId);
   const ledger = await loadLedger(q, profileId);
-  return { day, facts, ledger, progression: progressionOf(ctx, facts, ledger, day) };
+  return { day, facts, ledger, progression: progressionOf(ctx, facts, ledger, day, await loadDungeonAwards(q, ctx, profileId)) };
 }
 
 /** Contexte du générateur, construit depuis les données sources. */
@@ -125,7 +134,7 @@ async function ensureGenerated(q: Q, ctx: ServiceContext, snap: Snapshot): Promi
   if (progression.restToday) return;
   const profileId = facts.profile.id;
   const now = ctx.clock.now();
-  const [daily, weekly] = await Promise.all([activeRows(q, profileId, [day]), activeRows(q, profileId, [weekKey(day)])]);
+  const [daily, weekly] = await Promise.all([dayRows(q, profileId, day), activeRows(q, profileId, [weekKey(day)])]);
   if (daily.length === 0) {
     const plan = generateDailyPlan(await dailyContext(q, ctx, snap), ctx.config.questCatalog, ctx.config.questRules);
     for (const g of plan.quests) await q.insert(quest).values(toRow(g, now));
@@ -213,6 +222,43 @@ export async function syncQuests(q: Q, ctx: ServiceContext, profileId: string): 
   return created;
 }
 
+/* ───────────────────────────── Brèches ───────────────────────────── */
+
+/**
+ * À l'ouverture de l'application : une chance sur vingt qu'une brèche s'ouvre (un tirage par jour).
+ * Défi bonus déclaratif, valable 24 h, XP double hors plafond quotidien. Rien pendant la Veille.
+ */
+export async function openPortal(q: Q, ctx: ServiceContext, profileId: string): Promise<boolean> {
+  const snap = await snapshot(q, ctx, profileId);
+  if (snap.progression.restToday) return false;
+  // Pas de brèche le jour de création du profil : la première journée reste calme.
+  if (snap.facts.profile.createdOn === snap.day) return false;
+  const existing = await q
+    .select({ id: quest.id })
+    .from(quest)
+    .where(and(eq(quest.profileId, profileId), eq(quest.periodKey, snap.day), eq(quest.slot, 'portal')));
+  if (existing[0] !== undefined) return false;
+  if (!portalOpens(profileId, snap.day, ctx.config.portalRules.chanceOneIn)) return false;
+  const todayTemplates = (await dayRows(q, profileId, snap.day)).map((r) => r.templateId);
+  const portal = generatePortalQuest(
+    await dailyContext(q, ctx, snap),
+    ctx.config.questCatalog,
+    ctx.config.questRules,
+    ctx.config.portalRules,
+    ctx.clock.now(),
+    new Set(todayTemplates),
+  );
+  if (portal === null) return false;
+  await q.insert(quest).values(toRow(portal, ctx.clock.now()));
+  return true;
+}
+
+/** Brèches encore ouvertes (24 h, même si minuit est passé). */
+async function openPortals(q: Q, ctx: ServiceContext, profileId: string, day: CivilDate): Promise<QuestRow[]> {
+  const rows = await activeRows(q, profileId, [day, addDays(day, -1)]);
+  return rows.filter((r) => r.slot === 'portal' && asQuest(r).deadlineUtc > ctx.clock.now());
+}
+
 /* ───────────────────────────── Vue « Directives du jour » ───────────────────────────── */
 
 export interface QuestCard {
@@ -240,6 +286,7 @@ export interface TodayView {
   readonly deadlineUtc: number;
   readonly daily: readonly QuestCard[];
   readonly penalty: QuestCard | null;
+  readonly portal: QuestCard | null;
   readonly weekly: readonly QuestCard[];
   readonly xpToday: number;
   readonly xpCap: number;
@@ -274,7 +321,7 @@ function card(ctx: ServiceContext, snap: Snapshot, row: QuestRow, ledger: readon
   };
 }
 
-const ORDER: readonly QuestSlot[] = ['main', 'secondary', 'optional', 'penalty', 'weekly1', 'weekly2'];
+const ORDER: readonly QuestSlot[] = ['portal', 'main', 'secondary', 'optional', 'penalty', 'weekly1', 'weekly2'];
 
 /** Directives du jour : générées au premier lancement, puis synchronisées avec le journal. */
 export async function getToday(ctx: ServiceContext, profileId: string): Promise<TodayView> {
@@ -283,7 +330,12 @@ export async function getToday(ctx: ServiceContext, profileId: string): Promise<
     await syncQuests(tx, ctx, profileId);
   });
   const snap = await snapshot(ctx.db, ctx, profileId);
-  const rows = snap.progression.restToday ? [] : await activeRows(ctx.db, profileId, [snap.day, weekKey(snap.day)]);
+  const rows = snap.progression.restToday
+    ? []
+    : [
+        ...(await activeRows(ctx.db, profileId, [snap.day, weekKey(snap.day)])).filter((r) => r.slot !== 'portal'),
+        ...(await openPortals(ctx.db, ctx, profileId, snap.day)),
+      ];
   const cards = rows.map((r) => card(ctx, snap, r, snap.ledger)).sort((a, b) => ORDER.indexOf(a.slot) - ORDER.indexOf(b.slot));
   const latestMode = [...snap.facts.modes].sort((a, b) => (a.since < b.since ? -1 : 1)).at(-1)?.mode ?? 'soft';
   return {
@@ -292,6 +344,7 @@ export async function getToday(ctx: ServiceContext, profileId: string): Promise<
     deadlineUtc: nextMidnightUtc(ctx.clock.now(), ctx.clock.timeZone() as TimeZone),
     daily: cards.filter((c) => c.slot === 'main' || c.slot === 'secondary' || c.slot === 'optional'),
     penalty: cards.find((c) => c.slot === 'penalty') ?? null,
+    portal: cards.find((c) => c.slot === 'portal') ?? null,
     weekly: cards.filter((c) => c.slot === 'weekly1' || c.slot === 'weekly2'),
     xpToday: snap.progression.xpToday,
     xpCap: ctx.config.balance.quests.dailyXpCap,
@@ -319,6 +372,7 @@ export async function validateQuest(ctx: ServiceContext, profileId: string, ques
     const result = completeQuest(ledger, g, ctx.clock.now(), 'manual');
     await insertCompletion(tx, result.completion, profileId);
     await syncQuests(tx, ctx, profileId);
+    await syncTitles(tx, ctx, profileId);
     return true;
   });
 }
@@ -334,7 +388,7 @@ export async function replaceQuest(ctx: ServiceContext, profileId: string, quest
       throw new ServiceError('invalidInput', 'Seule une directive du jour peut être remplacée.');
     }
     if (isCompleted(snap.ledger, current)) throw new ServiceError('invalidInput', 'Directive accomplie : elle reste acquise.');
-    const todayRows = await activeRows(tx, profileId, [snap.day]);
+    const todayRows = await dayRows(tx, profileId, snap.day);
     const replaced = await tx
       .select({ templateId: quest.templateId })
       .from(quest)
@@ -362,7 +416,7 @@ export async function replaceQuest(ctx: ServiceContext, profileId: string, quest
  */
 export async function regenerateToday(q: Q, ctx: ServiceContext, profileId: string): Promise<void> {
   const snap = await snapshot(q, ctx, profileId);
-  const rows = await activeRows(q, profileId, [snap.day]);
+  const rows = await dayRows(q, profileId, snap.day);
   if (rows.length === 0 || snap.progression.restToday) return;
   const kept: Partial<Record<DailySlot | 'penalty', GeneratedQuest>> = {};
   for (const row of rows) {

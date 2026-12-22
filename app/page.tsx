@@ -31,7 +31,7 @@ export default function StatusPage() {
   useEffect(() => {
     if (profileId !== null && refreshed.current !== profileId) {
       refreshed.current = profileId;
-      void refresh.run((db) => db.call('refreshDaily', profileId));
+      void refresh.run((db) => db.call('openApp', profileId));
     }
   }, [profileId, refresh]);
 
@@ -53,7 +53,9 @@ export default function StatusPage() {
       <header className="mb-4 flex items-end justify-between gap-3">
         <div>
           <SystemHeading>{s.pseudo}</SystemHeading>
-          <Muted>{s.title ?? 'Aucun titre équipé'}</Muted>
+          <Link href="/titres/" className="inline-flex min-h-11 items-center text-sm text-[var(--seal)] underline-offset-4 hover:underline" data-testid="equipped-title">
+            {s.title ?? 'Aucun titre équipé'}
+          </Link>
         </div>
         <div className="w-36 text-right" data-testid="level">
           <p className="font-system text-sm tracking-[0.2em] text-[var(--muted)] uppercase">Niveau</p>
@@ -67,7 +69,9 @@ export default function StatusPage() {
 
       <Panel title="Rang actuel" testId="rank-current">
         <div className="flex items-center gap-4">
-          <RankEmblem tier={c?.tier ?? null} size={132} muted={g.status === 'provisional'} />
+          <div className={s.emblemPulse.enabled ? 'emblem-pulse' : undefined}>
+            <RankEmblem tier={c?.tier ?? null} size={132} muted={g.status === 'provisional'} />
+          </div>
           <div className="min-w-0 flex-1">
             {c === null ? (
               <p className="font-system text-2xl tracking-wider uppercase">En attente de mesures</p>

@@ -22,7 +22,7 @@ export interface QuestCompletion {
 }
 
 export function sourceOf(slot: QuestSlot): XpSource {
-  if (slot === 'penalty') return 'penalty';
+  if (slot === 'penalty' || slot === 'portal') return slot;
   return slot === 'weekly1' || slot === 'weekly2' ? 'weekly' : 'daily';
 }
 

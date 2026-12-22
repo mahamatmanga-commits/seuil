@@ -1,0 +1,15 @@
+{
+  "_doc": "Titres : débloqués par condition, affichés sous le rang, un seul équipé à la fois. Conditions possibles : streakDays, recordsInMonth, dungeonCategories, trialFirstTry, level, seal, sessions, portals, bossDefeated, weeksMet.",
+  "titles": [
+    { "id": "titre.premiere-trace", "name": "Première trace", "description": "Terminer une première séance.", "condition": { "kind": "sessions", "min": 1 } },
+    { "id": "titre.veilleur", "name": "Veilleur", "description": "Trente jours de série de directives principales.", "condition": { "kind": "streakDays", "min": 30 } },
+    { "id": "titre.trois-marques", "name": "Trois marques", "description": "Battre trois records dans le même mois.", "condition": { "kind": "recordsInMonth", "min": 3 } },
+    { "id": "titre.arpenteur", "name": "Arpenteur des failles", "description": "Franchir une faille dans chaque catégorie.", "condition": { "kind": "dungeonCategories" } },
+    { "id": "titre.premier-coup", "name": "Du premier coup", "description": "Réussir une Épreuve du Seuil à la première tentative.", "condition": { "kind": "trialFirstTry" } },
+    { "id": "titre.constant", "name": "Constant", "description": "Huit semaines conformes au planning.", "condition": { "kind": "weeksMet", "min": 8 } },
+    { "id": "titre.dixieme", "name": "Dixième palier", "description": "Atteindre le niveau 10.", "condition": { "kind": "level", "min": 10 } },
+    { "id": "titre.porteur", "name": "Porteur de sceau", "description": "Obtenir le sceau B.", "condition": { "kind": "seal", "tier": "B" } },
+    { "id": "titre.passe-breche", "name": "Passe-brèche", "description": "Relever trois défis de brèche.", "condition": { "kind": "portals", "min": 3 } },
+    { "id": "titre.briseur", "name": "Briseur de garde", "description": "Vaincre un Gardien.", "condition": { "kind": "bossDefeated", "min": 1 } }
+  ]
+}

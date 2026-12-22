@@ -18,7 +18,8 @@ import { today, type ServiceContext } from './context';
 import { recomputeDerived } from './derived';
 import { explainGlobal, explainText, formatIndex, nextStep, positionLabel } from './explain';
 import { exerciseCatalog, loadProfileFacts, scoreInputOf } from './facts';
-import { loadLedger, progressionOf, statsOf } from './progression';
+import { loadProgression, statsOf } from './progression';
+import { titleName } from './titles';
 import { ACTIVE_PROFILE_KEY, getProfile, type ProfileView } from './profile';
 
 export interface AppState {
@@ -124,6 +125,8 @@ export interface StatusView {
   readonly streak: { readonly current: number; readonly best: number };
   readonly penaltyZone: boolean;
   readonly restMode: boolean;
+  /** Option d'affichage débloquée par le niveau : emblème animé. */
+  readonly emblemPulse: { readonly unlockLevel: number; readonly unlocked: boolean; readonly enabled: boolean };
   readonly nextStep: string;
   readonly measures: string;
   readonly doesNotMeasure: string;
@@ -145,7 +148,7 @@ export async function getStatus(ctx: ServiceContext, profileId: string): Promise
   const evaluatedCount = g.axes.filter((a) => a.value.status === 'evaluated').length;
   const axisLabel = (id: string) => config.bareme.axes.find((a) => a.id === id)?.label ?? id;
 
-  const progression = progressionOf(ctx, facts, await loadLedger(ctx.db, profileId), day);
+  const progression = await loadProgression(ctx.db, ctx, facts, day);
   const stats = statsOf(ctx, facts, state, day, progression);
 
   const p = state.position;
@@ -169,7 +172,7 @@ export async function getStatus(ctx: ServiceContext, profileId: string): Promise
   return {
     today: day,
     pseudo: facts.profile.pseudo,
-    title: null,
+    title: titleName(ctx, facts.profile.equippedTitleId),
     baremeLabel: explainText(config, 'baremeLabel', { version: config.bareme.version }),
     global: {
       status: g.status,
@@ -205,6 +208,11 @@ export async function getStatus(ctx: ServiceContext, profileId: string): Promise
     streak: { current: progression.streak.current, best: progression.streak.best },
     penaltyZone: progression.penalty.active,
     restMode: progression.restToday,
+    emblemPulse: {
+      unlockLevel: config.balance.unlocks.emblemPulse,
+      unlocked: progression.level.level >= config.balance.unlocks.emblemPulse,
+      enabled: facts.profile.emblemPulse && progression.level.level >= config.balance.unlocks.emblemPulse,
+    },
     nextStep: nextStep(config, state),
     measures: config.lore.scoring.measures,
     doesNotMeasure: config.lore.scoring.doesNotMeasure,

@@ -143,6 +143,24 @@ function TransferPanel() {
   );
 }
 
+function DisplayPanel({ profileId }: { readonly profileId: string }) {
+  const status = useDbQuery((db) => db.call('getStatus', profileId), [profileId]);
+  const save = useMutation();
+  const pulse = status.data?.emblemPulse;
+  if (pulse === undefined) return null;
+  return (
+    <Panel title="Affichage">
+      <div className="flex items-center justify-between gap-2">
+        <span>Emblème de rang animé</span>
+        <Toggle pressed={pulse.enabled} disabled={!pulse.unlocked || save.pending} onChange={(on) => save.run((db) => db.call('updateProfile', profileId, { emblemPulse: on }))}>
+          {pulse.unlocked ? (pulse.enabled ? 'Activé' : 'Désactivé') : `Niveau ${pulse.unlockLevel}`}
+        </Toggle>
+      </div>
+      <Muted className="mt-1">Débloqué au niveau {pulse.unlockLevel}. Respecte la préférence de réduction des animations.</Muted>
+    </Panel>
+  );
+}
+
 function DemoPanel() {
   const mode = useDbStore((s) => s.mode);
   const switchMode = useDbStore((s) => s.switchMode);
@@ -216,6 +234,8 @@ export default function SettingsPage() {
               d’aujourd’hui.
             </Muted>
           </Panel>
+
+          <DisplayPanel profileId={profile.id} />
 
           <Panel title="Minuteur de repos">
             <div className="flex flex-wrap items-center gap-2">

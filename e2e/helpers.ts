@@ -36,3 +36,19 @@ export async function expectNoHorizontalOverflow(page: Page) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow, 'débordement horizontal').toBeLessThanOrEqual(0);
 }
+
+/** Ferme tous les messages de la Vigie en attente (chacun bloque une seconde). */
+export async function dismissAllVigie(page: Page, firstWait = 2500) {
+  for (let i = 0; i < 6; i++) {
+    const button = page.getByTestId('vigie-dismiss');
+    try {
+      await button.waitFor({ state: 'visible', timeout: i === 0 ? firstWait : 1500 });
+    } catch {
+      return;
+    }
+    await expect(button).toBeEnabled({ timeout: 3000 });
+    // Le panneau peut se refermer (ou changer de message) pendant le clic : on vérifie l'état ensuite.
+    await button.click({ timeout: 4000 }).catch(() => undefined);
+    await page.waitForTimeout(400);
+  }
+}

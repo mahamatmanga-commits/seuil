@@ -9,6 +9,8 @@ import type { SqlRunner } from '../db/runner';
 import type { Clock } from '../platform/clock';
 import { createContext, type ServiceContext } from './context';
 import * as demo from './demo';
+import * as dungeons from './dungeons';
+import * as titles from './titles';
 import * as events from './events';
 import * as exercises from './exercises';
 import * as profile from './profile';
@@ -26,6 +28,20 @@ export function createServices(ctx: ServiceContext, options: { readonly isDemo?:
     resetDemo: () => demo.resetDemo(ctx, isDemo),
     pendingMessages: (profileId: string) => events.pendingMessages(ctx, profileId),
     getToday: (profileId: string) => quests.getToday(ctx, profileId),
+    /** À l'ouverture : instantané du jour, tirage de la brèche, titres. */
+    openApp: async (profileId: string) => {
+      await status.refreshDaily(ctx, profileId);
+      return ctx.db.transaction(async (tx) => {
+        const portal = await quests.openPortal(tx, ctx, profileId);
+        await titles.syncTitles(tx, ctx, profileId);
+        return { portal };
+      });
+    },
+    listDungeons: (profileId: string) => dungeons.listDungeons(ctx, profileId),
+    enterDungeon: (profileId: string, dungeonId: string) => dungeons.enterDungeon(ctx, profileId, dungeonId),
+    sessionDungeon: (sessionId: string) => dungeons.sessionDungeon(ctx, sessionId),
+    listTitles: (profileId: string) => titles.listTitles(ctx, profileId),
+    equipTitle: (profileId: string, titleId: string | null) => titles.equipTitle(ctx, profileId, titleId),
     validateQuest: (profileId: string, questId: string) => quests.validateQuest(ctx, profileId, questId),
     replaceQuest: (profileId: string, questId: string) => quests.replaceQuest(ctx, profileId, questId),
     setRestMode: (profileId: string, on: boolean) => quests.setRestMode(ctx, profileId, on),

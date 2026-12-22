@@ -76,3 +76,17 @@ export const IconCheck = (p: IconProps) => (
     <path d="m5 12.5 4.5 4.5L19 7.5" />
   </Icon>
 );
+
+export const IconRift = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 2.5 8 9l3 2.5-4 10" />
+    <path d="M12 2.5 16 9l-3 2.5 4 10" />
+  </Icon>
+);
+
+export const IconLock = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M6 11h12v9.5H6Z" />
+    <path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3" />
+  </Icon>
+);

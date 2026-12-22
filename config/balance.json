@@ -1,9 +1,18 @@
 {
   "_doc": "Équilibrage : tous les seuils, poids et récompenses hors barème. Modifiable sans toucher au code.",
   "version": 1,
-  "level": { "baseCost": 100, "stepCost": 25 },
+  "level": {
+    "baseCost": 100,
+    "stepCost": 25
+  },
   "quests": {
-    "rewards": { "main": 40, "secondary": 20, "optional": 10, "weekly": 50, "penalty": 0 },
+    "rewards": {
+      "main": 40,
+      "secondary": 20,
+      "optional": 10,
+      "weekly": 50,
+      "penalty": 0
+    },
     "dailyXpCap": 70,
     "maxDailyMinutes": 60,
     "avoidRepeatDays": 2,
@@ -13,7 +22,10 @@
   },
   "penalties": {
     "defaultMode": "hard",
-    "rust": { "graceDays": 7, "percentPerDay": 1 }
+    "rust": {
+      "graceDays": 7,
+      "percentPerDay": 1
+    }
   },
   "guards": {
     "recoveryHours": 48,
@@ -23,12 +35,42 @@
   },
   "stats": {
     "windowDays": 28,
-    "END": { "targetWeeklyReps": 300 },
-    "VIT": { "targetSetsPerHour": 18, "targetCardioMinutesPerWeek": 90, "densityWeight": 2, "cardioWeight": 1 },
-    "CON": { "windowWeeks": 12, "regularityWeight": 3, "recoveryWeight": 1, "recoveryHours": 48 },
-    "VOL": { "targetStreakDays": 30 },
-    "tieOrder": ["CON", "FOR", "END", "VIT", "VOL"]
+    "END": {
+      "targetWeeklyReps": 300
+    },
+    "VIT": {
+      "targetSetsPerHour": 18,
+      "targetCardioMinutesPerWeek": 90,
+      "densityWeight": 2,
+      "cardioWeight": 1
+    },
+    "CON": {
+      "windowWeeks": 12,
+      "regularityWeight": 3,
+      "recoveryWeight": 1,
+      "recoveryHours": 48
+    },
+    "VOL": {
+      "targetStreakDays": 30
+    },
+    "tieOrder": [
+      "CON",
+      "FOR",
+      "END",
+      "VIT",
+      "VOL"
+    ]
   },
-  "portals": { "chanceOneIn": 20, "durationHours": 24, "xpMultiplier": 2 },
-  "dungeons": { "xpPerClear": 30 }
+  "portals": {
+    "chanceOneIn": 20,
+    "durationHours": 24,
+    "xpMultiplier": 2
+  },
+  "dungeons": {
+    "xpPerClear": 30
+  },
+  "unlocks": {
+    "_doc": "Options d'affichage débloquées par le niveau.",
+    "emblemPulse": 6
+  }
 }

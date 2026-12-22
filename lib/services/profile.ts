@@ -181,6 +181,7 @@ export interface ProfilePatch {
   readonly equipment?: readonly Equipment[];
   readonly tracked?: readonly string[];
   readonly penaltyMode?: PenaltyMode;
+  readonly emblemPulse?: boolean;
 }
 
 export async function updateProfile(ctx: ServiceContext, profileId: string, patch: ProfilePatch): Promise<ProfileView> {
@@ -196,6 +197,7 @@ export async function updateProfile(ctx: ServiceContext, profileId: string, patc
       fields.restTimerSec = patch.restTimerSec;
     }
     if (patch.restTimerEnabled !== undefined) fields.restTimerEnabled = patch.restTimerEnabled;
+    if (patch.emblemPulse !== undefined) fields.emblemPulse = patch.emblemPulse;
     await tx.update(profile).set(fields).where(eq(profile.id, profileId));
     if (patch.weekdays !== undefined) await setPlanningFromToday(tx, ctx, profileId, checkWeekdays(ctx, patch.weekdays));
     if (patch.equipment !== undefined) {

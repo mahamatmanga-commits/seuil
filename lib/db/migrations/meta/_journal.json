@@ -22,6 +22,13 @@
       "when": 1797867562480,
       "tag": "0002_quests",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797868378510,
+      "tag": "0003_dungeons_titles",
+      "breakpoints": true
     }
   ]
 }

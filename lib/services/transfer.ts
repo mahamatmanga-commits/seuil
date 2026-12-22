@@ -17,9 +17,11 @@ import {
   profile,
   profileEquipment,
   restPeriod,
+  dungeonRun,
   quest,
   questCompletion,
   scoreSnapshot,
+  unlockedTitle,
   seenEvent,
   session,
   trackedExercise,
@@ -48,6 +50,8 @@ const TABLES = {
   seenEvent,
   quest,
   questCompletion,
+  dungeonRun,
+  unlockedTitle,
 } as const;
 type TableName = keyof typeof TABLES;
 const TABLE_NAMES = Object.keys(TABLES) as TableName[];
@@ -91,10 +95,12 @@ const rowSchemas: Record<TableName, RowSchema> = {
   seenEvent: createInsertSchema(seenEvent),
   quest: createInsertSchema(quest, { civilDate: civil, payload: z.record(z.string(), z.unknown()) }),
   questCompletion: createInsertSchema(questCompletion, { civilDate: civil, rewardXp: z.number().int().min(0).max(1000) }),
+  dungeonRun: createInsertSchema(dungeonRun, { target: z.record(z.string(), z.unknown()) }),
+  unlockedTitle: createInsertSchema(unlockedTitle),
 } as unknown as Record<TableName, RowSchema>;
 
 /** Tables apparues après la version 1 du format : absentes d'un ancien export, elles valent []. */
-const OPTIONAL_TABLES = new Set<TableName>(['seenEvent', 'quest', 'questCompletion']);
+const OPTIONAL_TABLES = new Set<TableName>(['seenEvent', 'quest', 'questCompletion', 'dungeonRun', 'unlockedTitle']);
 
 const envelope = z.object({
   format: z.literal(EXPORT_FORMAT),
@@ -221,11 +227,14 @@ export async function validateImport(ctx: ServiceContext, text: string): Promise
   owned('questCompletion', rows.questCompletion);
   unique('quest', rows.quest.map((r) => r.id));
   unique('questCompletion', rows.questCompletion.map((r) => r.questKey));
+  owned('dungeonRun', rows.dungeonRun);
+  owned('unlockedTitle', rows.unlockedTitle);
   const builtIn = new Set(ctx.config.exerciseList.map((e) => e.id as string));
   const exercises = new Set([...builtIn, ...rows.exercise.map((r) => r.id)]);
   for (const r of rows.exercise) if (builtIn.has(r.id)) errors.push(`exercise : ${r.id} remplace un exercice livré`);
   for (const r of rows.trackedExercise) if (!exercises.has(r.exerciseId)) errors.push(`trackedExercise : exercice inconnu ${r.exerciseId}`);
   const sessionsById = new Map(rows.session.map((r) => [r.id, r]));
+  for (const r of rows.dungeonRun) if (!sessionsById.has(r.sessionId)) errors.push(`dungeonRun : séance inconnue ${r.sessionId}`);
   for (const r of rows.workoutSet) {
     const s = sessionsById.get(r.sessionId);
     if (s === undefined) errors.push(`workoutSet : séance inconnue ${r.sessionId}`);
@@ -264,6 +273,8 @@ export async function validateImport(ctx: ServiceContext, text: string): Promise
 /* ───────────────────────────── Remplacement ───────────────────────────── */
 
 export async function clearUserData(q: Q): Promise<void> {
+  await q.delete(unlockedTitle);
+  await q.delete(dungeonRun);
   await q.delete(questCompletion);
   await q.delete(quest);
   await q.delete(seenEvent);

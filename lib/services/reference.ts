@@ -3,7 +3,7 @@
  * Idempotent : relancé à chaque démarrage, il met à jour sans dupliquer.
  */
 import { sql } from 'drizzle-orm';
-import { exercise, standard } from '../db/schema';
+import { exercise, standard, title } from '../db/schema';
 import type { ServiceContext } from './context';
 
 export async function seedReference(ctx: ServiceContext): Promise<void> {
@@ -42,6 +42,10 @@ export async function seedReference(ctx: ServiceContext): Promise<void> {
             variantOf: row.variantOf,
           },
         });
+    }
+    for (const t of config.titles) {
+      const row = { id: t.id, name: t.name, description: t.description, condition: t.condition as unknown as Record<string, unknown> };
+      await tx.insert(title).values(row).onConflictDoUpdate({ target: title.id, set: { name: row.name, description: row.description, condition: row.condition } });
     }
     const version = config.bareme.version;
     await tx.delete(standard).where(sql`${standard.baremeVersion} = ${version}`);

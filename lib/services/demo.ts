@@ -15,6 +15,7 @@ import { createContext, ServiceError, today, type ServiceContext } from './conte
 import { allMessages, markSeen } from './events';
 import { createProfile } from './profile';
 import { recomputeDerived } from './derived';
+import { syncTitles } from './titles';
 import { clearUserData } from './transfer';
 
 const WEEKS = 9;
@@ -170,6 +171,7 @@ export async function resetDemo(ctx: ServiceContext, isDemo: boolean): Promise<s
     await recomputeDerived(tx, ctx, profileId);
   });
 
+  await ctx.db.transaction((tx) => syncTitles(tx, ctx, profileId));
   // Toute la saison est déjà « vue », sauf le dernier sceau : la Vigie le montre à l'entrée.
   const messages = await allMessages(ctx, profileId);
   const lastRank = [...messages].reverse().find((m) => m.kind === 'seal');

@@ -1,0 +1,43 @@
+{
+  "_doc": "Failles : séances de référence standardisées. tier = palier de rang requis, minLevel = niveau requis. Les Gardiens sont des tentatives de record (1 à 10 répétitions, jamais un maximum imposé). Aucune charge proposée au-delà de +5 % du dernier record.",
+  "texts": {
+    "lock": {
+      "level": "Niveau {level} requis",
+      "rank": "Rang {tier} requis",
+      "equipment": "Matériel indisponible",
+      "bodyweight": "Poids de corps à renseigner",
+      "noRecord": "Aucune marque sur ce mouvement : fais-en d’abord une série en séance",
+      "record": "Marque insuffisante : la charge dépasserait ton record de plus de 5 %"
+    },
+    "target": {
+      "maxReps": "Une série, le plus de répétitions possible. Franchie à {reps} répétitions.",
+      "hold": "Tenir la position {seconds} s.",
+      "density": "{sets} séries de travail en moins de {minutes} min, charges habituelles.",
+      "loadSet": "{load} × {reps}, soit {multiple} × ton poids de corps.",
+      "boss": "Dépasser ton meilleur indice ({record}). Suggestion : {load} × {reps}."
+    },
+    "result": {
+      "cleared": "Faille franchie",
+      "failed": "Faille non franchie : elle reste ouverte",
+      "bossCleared": "Gardien vaincu",
+      "bossFailed": "Le Gardien tient : ton record reste {record}"
+    },
+    "exam": "Examen d'ascension",
+    "examBody": "Rang {tier} atteint. Pour le sceller : une autre séance, un autre jour, sur {axes}."
+  },
+  "dungeons": [
+    { "id": "faille.pompes", "name": "Faille des pompes", "category": "END", "tier": "E", "minLevel": 1, "test": { "kind": "maxReps", "exerciseId": "ex.pushup", "clearReps": 15 }, "lore": "Une seule série, le plus de pompes possible, amplitude complète. La Vigie compte." },
+    { "id": "faille.gainage", "name": "Faille du gainage", "category": "CON", "tier": "E", "minLevel": 2, "test": { "kind": "hold", "exerciseId": "ex.plank", "clearSeconds": 60 }, "lore": "Tenir la planche, dos neutre. On s'arrête avant de perdre la position." },
+    { "id": "faille.cadence", "name": "Faille de la cadence", "category": "VIT", "tier": "D", "minLevel": 3, "test": { "kind": "density", "sets": 12, "maxMinutes": 35 }, "lore": "Douze séries de travail en moins de trente-cinq minutes, avec tes charges habituelles." },
+    { "id": "faille.tractions", "name": "Faille des tractions", "category": "END", "tier": "D", "minLevel": 4, "test": { "kind": "maxReps", "exerciseId": "ex.pullup", "clearReps": 8 }, "lore": "Une série de tractions, bras tendus en bas, menton au-dessus de la barre." },
+    { "id": "faille.dips", "name": "Faille des barres parallèles", "category": "END", "tier": "C", "minLevel": 5, "test": { "kind": "maxReps", "exerciseId": "ex.dips", "clearReps": 15 }, "lore": "Une série de dips, amplitude contrôlée." },
+    { "id": "faille.squat-1x", "name": "Faille du poids porté", "category": "FOR", "tier": "C", "minLevel": 5, "test": { "kind": "loadSet", "exerciseId": "ex.squat.back", "bodyweightMultipleCenti": 100, "reps": 5 }, "lore": "Porter son propre poids au squat, cinq fois." },
+    { "id": "faille.couche-1x", "name": "Faille du miroir", "category": "FOR", "tier": "B", "minLevel": 8, "test": { "kind": "loadSet", "exerciseId": "ex.bench.barbell", "bodyweightMultipleCenti": 100, "reps": 3 }, "lore": "Pousser son propre poids au développé couché, trois fois." },
+    { "id": "faille.squat-1-5x", "name": "Faille de la charge et demie", "category": "FOR", "tier": "A", "minLevel": 12, "test": { "kind": "loadSet", "exerciseId": "ex.squat.back", "bodyweightMultipleCenti": 150, "reps": 3 }, "lore": "Une fois et demie son poids au squat, trois répétitions." },
+    { "id": "faille.souleve-2x", "name": "Faille du double", "category": "FOR", "tier": "S", "minLevel": 16, "test": { "kind": "loadSet", "exerciseId": "ex.deadlift", "bodyweightMultipleCenti": 200, "reps": 3 }, "lore": "Deux fois son poids au soulevé de terre, trois répétitions." },
+    { "id": "gardien.couche", "name": "Gardien du couché", "category": "FOR", "tier": "E", "minLevel": 4, "test": { "kind": "boss", "exerciseId": "ex.bench.barbell", "standardId": "bench.barbell" }, "lore": "Ton meilleur couché te fait face. Une série de 1 à 10 répétitions suffit." },
+    { "id": "gardien.squat", "name": "Gardien du squat", "category": "FOR", "tier": "E", "minLevel": 4, "test": { "kind": "boss", "exerciseId": "ex.squat.back", "standardId": "squat.back" }, "lore": "Ton meilleur squat te fait face. Une série de 1 à 10 répétitions suffit." },
+    { "id": "gardien.souleve", "name": "Gardien du soulevé", "category": "FOR", "tier": "E", "minLevel": 4, "test": { "kind": "boss", "exerciseId": "ex.deadlift", "standardId": "deadlift.conventional" }, "lore": "Ton meilleur soulevé de terre te fait face. Une série de 1 à 10 répétitions suffit." },
+    { "id": "gardien.militaire", "name": "Gardien du militaire", "category": "FOR", "tier": "E", "minLevel": 4, "test": { "kind": "boss", "exerciseId": "ex.ohp.standing", "standardId": "ohp.standing" }, "lore": "Ton meilleur développé militaire te fait face. Une série de 1 à 10 répétitions suffit." }
+  ]
+}

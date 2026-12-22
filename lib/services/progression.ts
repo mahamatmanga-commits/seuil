@@ -2,7 +2,7 @@
  * Progression d'assiduité, calculée depuis le registre des validations : XP, niveau, série,
  * zone rouge, Veille. Aucun compteur stocké.
  */
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import {
   addDays,
   computeStats,
@@ -25,8 +25,9 @@ import {
   type StreakState,
   type UtcMs,
   type Xp,
+  type XpAward,
 } from '../engine';
-import { questCompletion } from '../db/schema';
+import { dungeonRun, questCompletion } from '../db/schema';
 import type { Q, ServiceContext } from './context';
 import type { ProfileFacts } from './facts';
 
@@ -57,9 +58,30 @@ export interface Progression {
   readonly penalty: PenaltyState;
 }
 
-export function progressionOf(ctx: ServiceContext, facts: ProfileFacts, ledger: readonly QuestCompletion[], day: CivilDate): Progression {
+/** XP des failles franchies : une fois par faille et par semaine. */
+export async function loadDungeonAwards(q: Q, ctx: ServiceContext, profileId: string): Promise<XpAward[]> {
+  const rows = await q
+    .select()
+    .from(dungeonRun)
+    .where(and(eq(dungeonRun.profileId, profileId), eq(dungeonRun.status, 'cleared')))
+    .orderBy(asc(dungeonRun.finishedAtUtc));
+  return rows.map((r) => ({
+    key: `${profileId}|dungeon:${r.dungeonId}|${r.weekKey}`,
+    source: 'dungeon' as const,
+    civilDate: r.weekKey.slice(5) as CivilDate,
+    xp: ctx.config.balance.dungeons.xpPerClear as Xp,
+  }));
+}
+
+export function progressionOf(
+  ctx: ServiceContext,
+  facts: ProfileFacts,
+  ledger: readonly QuestCompletion[],
+  day: CivilDate,
+  extraAwards: readonly XpAward[] = [],
+): Progression {
   const cap = ctx.config.balance.quests.dailyXpCap;
-  const awards = xpAwardsFrom(ledger);
+  const awards = [...xpAwardsFrom(ledger), ...extraAwards];
   const xp = totalXp(awards, cap);
   const mainDays = mainCompletedDays(ledger);
   const restDays = restDaysFrom(facts.restPeriods, day);
@@ -102,4 +124,10 @@ export function statsOf(ctx: ServiceContext, facts: ProfileFacts, state: ScoreSt
     ctx.config.statRules,
   );
   return { ...stats, VOL: statVOL(progression.streak.current, ctx.config.statRules) };
+}
+
+/** Progression complète : registre des directives et XP des failles. */
+export async function loadProgression(q: Q, ctx: ServiceContext, facts: ProfileFacts, day: CivilDate): Promise<Progression> {
+  const [ledger, dungeons] = await Promise.all([loadLedger(q, facts.profile.id), loadDungeonAwards(q, ctx, facts.profile.id)]);
+  return progressionOf(ctx, facts, ledger, day, dungeons);
 }

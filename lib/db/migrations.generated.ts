@@ -52,5 +52,18 @@ export const MIGRATIONS: readonly BundledMigration[] = [
       "CREATE UNIQUE INDEX `quest_one_active_per_slot` ON `quest` (`profile_id`,`period_key`,`slot`) WHERE status = 'active';",
       "CREATE TABLE `quest_completion` (\n\t`quest_key` text PRIMARY KEY NOT NULL,\n\t`profile_id` text NOT NULL,\n\t`quest_id` text NOT NULL,\n\t`template_id` text NOT NULL,\n\t`slot` text NOT NULL,\n\t`period_key` text NOT NULL,\n\t`civil_date` text NOT NULL,\n\t`completed_at_utc` integer NOT NULL,\n\t`validation` text NOT NULL,\n\t`reward_xp` integer NOT NULL,\n\tFOREIGN KEY (`profile_id`) REFERENCES `profile`(`id`) ON UPDATE no action ON DELETE cascade\n);"
     ]
+  },
+  {
+    "tag": "0003_dungeons_titles",
+    "hash": "a874676a697d2f71f41f6ba5c96d36891b7169b4b4bf93b4fc47b4554d7ae946",
+    "statements": [
+      "CREATE TABLE `dungeon_run` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`profile_id` text NOT NULL,\n\t`dungeon_id` text NOT NULL,\n\t`session_id` text NOT NULL,\n\t`status` text NOT NULL,\n\t`target` text NOT NULL,\n\t`measured` integer,\n\t`week_key` text NOT NULL,\n\t`started_at_utc` integer NOT NULL,\n\t`finished_at_utc` integer,\n\tFOREIGN KEY (`profile_id`) REFERENCES `profile`(`id`) ON UPDATE no action ON DELETE cascade,\n\tFOREIGN KEY (`session_id`) REFERENCES `session`(`id`) ON UPDATE no action ON DELETE cascade\n);",
+      "CREATE INDEX `dungeon_run_profile` ON `dungeon_run` (`profile_id`);",
+      "CREATE UNIQUE INDEX `dungeon_run_session` ON `dungeon_run` (`session_id`);",
+      "CREATE TABLE `title` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`name` text NOT NULL,\n\t`description` text NOT NULL,\n\t`condition` text NOT NULL\n);",
+      "CREATE TABLE `unlocked_title` (\n\t`profile_id` text NOT NULL,\n\t`title_id` text NOT NULL,\n\t`unlocked_at_utc` integer NOT NULL,\n\tPRIMARY KEY(`profile_id`, `title_id`),\n\tFOREIGN KEY (`profile_id`) REFERENCES `profile`(`id`) ON UPDATE no action ON DELETE cascade\n);",
+      "ALTER TABLE `profile` ADD `equipped_title_id` text;",
+      "ALTER TABLE `profile` ADD `emblem_pulse` integer DEFAULT false NOT NULL;"
+    ]
   }
 ];

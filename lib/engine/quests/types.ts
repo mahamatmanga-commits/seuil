@@ -21,7 +21,8 @@ import type { MassUnit } from '../units/mass';
 export type QuestType = 'training' | 'habit' | 'comparison' | 'preparation';
 export const DAILY_SLOTS = ['main', 'secondary', 'optional'] as const;
 export type DailySlot = (typeof DAILY_SLOTS)[number];
-export type QuestSlot = DailySlot | 'weekly1' | 'weekly2' | 'penalty';
+/** 'portal' : défi bonus d'une brèche, valable 24 h, XP double hors plafond quotidien. */
+export type QuestSlot = DailySlot | 'weekly1' | 'weekly2' | 'penalty' | 'portal';
 export type DayType = 'discovery' | 'planned' | 'plannedWithHistory' | 'rest' | 'comeback';
 /** 'log' : déduite du journal (lui-même déclaratif). 'declaration' : seule une validation manuelle la clôt. */
 export type Verification = 'log' | 'declaration';
@@ -120,6 +121,8 @@ export interface GeneratorTexts {
   /** « jamais ». */
   readonly sinceNever: string;
   readonly separator: string;
+  /** Raison affichée sur le défi d'une brèche. */
+  readonly portalReason: string;
 }
 
 export interface QuestCatalog {

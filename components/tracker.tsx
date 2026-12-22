@@ -362,6 +362,7 @@ export function Tracker({
   const [feeling, setFeeling] = useState<number | null>(null);
   const [bwText, setBwText] = useState('');
   const finishKey = useRef(newKey());
+  const dungeon = useDbQuery((db) => db.call('sessionDungeon', session.id), [session.id]);
 
   const exercise = current === null ? undefined : byId.get(current);
   const mine = session.sets.filter((s) => s.exerciseId === current);
@@ -396,6 +397,14 @@ export function Tracker({
             </Button>
           </div>
           <ErrorText>{bodyweight.error}</ErrorText>
+        </Panel>
+      )}
+
+      {dungeon.data != null && (
+        <Panel title={dungeon.data.boss ? 'Gardien' : 'Faille'} tone={dungeon.data.boss ? 'seal' : 'accent'} testId="dungeon-banner">
+          <p className="font-system text-lg tracking-wider uppercase">{dungeon.data.name}</p>
+          <p>{dungeon.data.targetText}</p>
+          <Muted>{dungeon.data.lore}</Muted>
         </Panel>
       )}
 
@@ -484,7 +493,9 @@ export function Tracker({
       )}
       {closing === 'discard' && (
         <Panel title="Abandonner la séance ?">
-          <Muted>La séance et ses {session.sets.length} série(s) seront supprimées. Rien d’autre ne change.</Muted>
+          <Muted>
+            La séance et ses {session.sets.length} série(s) seront supprimées{dungeon.data != null ? ', ainsi que le passage dans la faille' : ''}. Rien d’autre ne change.
+          </Muted>
           <div className="mt-2 flex gap-2">
             <Button variant="danger" onClick={() => finish.run((db) => db.call('discardSession', session.id))}>
               Abandonner

@@ -36,7 +36,7 @@ describe('export JSON complet et versionné', () => {
   it('contient toutes les données sources, pas les dérivées', async () => {
     const { s } = await populated();
     const file = JSON.parse(await s.exportJson());
-    expect(file).toMatchObject({ format: 'seuil-export', version: 1, app: { name: 'SEUIL', baremeVersion: 'v1', schema: '0002_quests' } });
+    expect(file).toMatchObject({ format: 'seuil-export', version: 1, app: { name: 'SEUIL', baremeVersion: 'v1', schema: '0003_dungeons_titles' } });
     expect(Object.keys(file.data)).toEqual([
       'profile',
       'profileEquipment',
@@ -51,6 +51,8 @@ describe('export JSON complet et versionné', () => {
       'seenEvent',
       'quest',
       'questCompletion',
+      'dungeonRun',
+      'unlockedTitle',
     ]);
     expect(file.data.session).toHaveLength(2);
     expect(file.data.workoutSet).toHaveLength(3);
@@ -77,6 +79,8 @@ describe('export JSON complet et versionné', () => {
     delete file.data.seenEvent;
     delete file.data.quest;
     delete file.data.questCompletion;
+    delete file.data.dungeonRun;
+    delete file.data.unlockedTitle;
     expect((await s.validateImport(JSON.stringify(file))).ok).toBe(true);
   });
 

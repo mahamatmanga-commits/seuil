@@ -35,6 +35,8 @@ import { ServiceError, today, type Q, type ServiceContext } from './context';
 import { recomputeDerived, recordRules } from './derived';
 import { loadLedger } from './progression';
 import { questTitles, sessionGains, syncQuests } from './quests';
+import { finalizeDungeonRun, sessionDungeon, type SessionDungeon } from './dungeons';
+import { syncTitles } from './titles';
 import { explainGlobal, explainSetScore, explainText, formatIndex, nextStep, positionLabel } from './explain';
 import {
   bodyweightOn,
@@ -404,6 +406,8 @@ export interface RecapView {
   readonly xpGained: number;
   /** Niveaux atteints pendant la séance. */
   readonly levelsReached: readonly number[];
+  /** Faille de la séance, s'il y en a une. */
+  readonly dungeon: SessionDungeon | null;
   readonly nextStep: string;
 }
 
@@ -485,6 +489,7 @@ export async function getRecap(ctx: ServiceContext, sessionId: string): Promise<
   const xpBefore = totalXp(xpAwardsFrom(ledger.filter((c) => !window.completions.includes(c))), config.balance.quests.dailyXpCap);
   const gains = { ...window, before: xpBefore };
   const titles = await questTitles(ctx.db, s.profileId, window.completions.map((c) => c.questId));
+  const dungeon = await sessionDungeon(ctx, sessionId);
 
   return {
     sessionId,
@@ -503,8 +508,9 @@ export async function getRecap(ctx: ServiceContext, sessionId: string): Promise<
     rank: recap.newEvents.map((e) => rankEventText(ctx, e)).filter((t): t is string => t !== null),
     notices,
     quests: gains.completions.map((c) => ({ title: titles.get(c.questId) ?? c.templateId, xp: c.rewardXp, validation: c.validation })),
-    xpGained: gains.xp,
-    levelsReached: levelsGained(gains.before, gains.before + gains.xp, config.levelCosts),
+    xpGained: gains.xp + (dungeon?.xp ?? 0),
+    levelsReached: levelsGained(gains.before, gains.before + gains.xp + (dungeon?.xp ?? 0), config.levelCosts),
+    dungeon,
     nextStep: nextStep(config, recap.after),
   };
 }
@@ -525,8 +531,10 @@ export async function finishSession(ctx: ServiceContext, sessionId: string, fini
       .set({ status: 'finished', finishedAtUtc: Math.max(now, s.startedAtUtc), finishKey, currentExerciseId: null, updatedAtUtc: now })
       .where(eq(session.id, sessionId));
     await recomputeDerived(tx, ctx, s.profileId);
-    // Même transaction : les directives remplies par la séance sont validées avec elle.
+    // Même transaction : faille évaluée, directives remplies validées, titres consignés.
+    await finalizeDungeonRun(tx, ctx, sessionId);
     await syncQuests(tx, ctx, s.profileId);
+    await syncTitles(tx, ctx, s.profileId);
   });
   return getRecap(ctx, sessionId);
 }

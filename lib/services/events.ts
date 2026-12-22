@@ -5,6 +5,7 @@
  */
 import { and, eq, inArray } from 'drizzle-orm';
 import {
+  civilDateOf,
   computeRecords,
   computeScoreState,
   fill,
@@ -18,15 +19,16 @@ import {
   type Grams,
   type RankEvent,
   type Tier,
+  type UtcMs,
 } from '../engine';
-import { seenEvent } from '../db/schema';
+import { dungeonRun, quest, seenEvent, unlockedTitle } from '../db/schema';
 import { today, type Q, type ServiceContext } from './context';
 import { recordRules } from './derived';
 import { formatIndex } from './explain';
 import { loadProfileFacts, scoreInputOf } from './facts';
-import { loadLedger, progressionOf } from './progression';
+import { loadDungeonAwards, loadLedger, progressionOf } from './progression';
 
-export type MessageKind = 'seal' | 'trial' | 'record' | 'info' | 'level' | 'penalty';
+export type MessageKind = 'seal' | 'trial' | 'record' | 'info' | 'level' | 'penalty' | 'boss' | 'dungeon' | 'title' | 'portal';
 
 export interface SystemMessage {
   readonly id: string;
@@ -133,20 +135,63 @@ export async function allMessages(ctx: ServiceContext, profileId: string, q: Q =
     }
     reached = Math.max(reached, level);
   }
+  // Failles et Gardiens franchis : le Gardien vaincu remplace l'annonce de la marque (une seule animation).
+  const runs = await q.select().from(dungeonRun).where(and(eq(dungeonRun.profileId, profileId), eq(dungeonRun.status, 'cleared')));
+  const dungeonMessages: SystemMessage[] = [];
+  const bossSessions = new Set<string>();
+  for (const run of runs) {
+    const def = ctx.config.dungeons.find((d) => d.id === run.dungeonId);
+    if (def === undefined) continue;
+    const on = finished.find((s) => s.id === run.sessionId)?.civilDate ?? day;
+    if (def.test.kind === 'boss') {
+      bossSessions.add(run.sessionId);
+      const s = systemText(ctx, 'boss');
+      dungeonMessages.push({ id: `boss:${run.id}`, kind: 'boss', fullscreen: true, tier: null, on, title: s.title, body: fill(s.body, { name: def.name }) });
+    } else {
+      const s = systemText(ctx, 'dungeon');
+      dungeonMessages.push({ id: `dungeon:${run.id}`, kind: 'dungeon', fullscreen: false, tier: null, on, title: fill(s.title, { name: def.name }), body: fill(s.body, { name: def.name }) });
+    }
+  }
+  const recordsOutsideBoss = recordMessages.filter((m) => {
+    const e = records.events.find((x) => x.id === m.id)!;
+    return !bossSessions.has(e.sessionId);
+  });
+
+  // Titres débloqués et brèches ouvertes.
+  const titles = await q.select().from(unlockedTitle).where(eq(unlockedTitle.profileId, profileId));
+  const titleMessages: SystemMessage[] = titles.map((t) => {
+    const s = systemText(ctx, 'titleUnlocked');
+    const name = ctx.config.titles.find((x) => x.id === t.titleId)?.name ?? t.titleId;
+    return { id: `title:${t.titleId}`, kind: 'title', fullscreen: false, tier: null, on: civilDateOf(t.unlockedAtUtc as UtcMs, ctx.clock.timeZone()), title: fill(s.title, { name }), body: fill(s.body, { name }) };
+  });
+  const portals = await q.select().from(quest).where(and(eq(quest.profileId, profileId), eq(quest.slot, 'portal')));
+  const portalMessages: SystemMessage[] = portals.map((p) => {
+    const s = systemText(ctx, 'portal');
+    const payload = p.payload as { title?: string };
+    return { id: `portal:${p.periodKey}`, kind: 'portal', fullscreen: false, tier: null, on: p.civilDate, title: s.title, body: fill(s.body, { challenge: payload.title ?? '' }) };
+  });
+
   // Entrée en zone rouge : plein écran, constat sans morale.
-  const progression = progressionOf(ctx, facts, ledger, day);
+  const progression = progressionOf(ctx, facts, ledger, day, await loadDungeonAwards(q, ctx, profileId));
   const penalty: SystemMessage[] = progression.penalty.active
     ? [{ id: `penalty:${day}`, kind: 'penalty', fullscreen: true, tier: null, on: day, ...systemText(ctx, 'penalty') }]
     : [];
-  return [...recordMessages, ...rank, ...levelMessages, ...penalty].sort((a, b) => (a.on < b.on ? -1 : a.on > b.on ? 1 : 0));
+  return [...recordsOutsideBoss, ...rank, ...levelMessages, ...dungeonMessages, ...titleMessages, ...portalMessages, ...penalty].sort((a, b) =>
+    a.on < b.on ? -1 : a.on > b.on ? 1 : 0,
+  );
 }
 
 export async function pendingMessages(ctx: ServiceContext, profileId: string): Promise<PendingMessages> {
   const [all, seen] = await Promise.all([allMessages(ctx, profileId), seenIds(ctx.db, profileId)]);
   const pending = all.filter((m) => !seen.has(m.id));
-  const skipped = pending.slice(0, Math.max(0, pending.length - MAX_REPLAY));
+  // Trop de messages : on garde d'abord les pleins écrans (rang, Gardien, marque, zone rouge), puis les plus récents.
+  const ranked = pending
+    .map((m, i) => ({ m, i }))
+    .sort((a, b) => Number(b.m.fullscreen) - Number(a.m.fullscreen) || b.i - a.i);
+  const keep = new Set(ranked.slice(0, MAX_REPLAY).map((x) => x.m.id));
+  const skipped = pending.filter((m) => !keep.has(m.id));
   return {
-    messages: pending.slice(skipped.length),
+    messages: pending.filter((m) => keep.has(m.id)),
     skippedIds: skipped.map((m) => m.id),
     skippedText: skipped.length === 0 ? null : fill(String(ctx.config.lore.system.skipped ?? ''), { count: skipped.length }),
   };

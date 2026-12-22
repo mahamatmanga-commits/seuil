@@ -26,13 +26,15 @@ export function SystemOverlay() {
   const [armed, setArmed] = useState(false);
   const reduced = useReducedMotion() ?? false;
   const button = useRef<HTMLButtonElement>(null);
+  // Messages déjà fermés dans cet onglet : une réponse arrivée avant l'enregistrement du « vu » ne les remet pas en file.
+  const dismissed = useRef(new Set<string>());
 
   useEffect(() => {
     const data = pending.data;
     if (data === undefined || client === null || profileId === null) return;
     // Trop d'événements anciens d'un coup : consignés sans animation.
     if (data.skippedIds.length > 0) void client.call('markSeen', profileId, data.skippedIds);
-    setQueue((q) => [...q, ...data.messages.filter((m) => !q.some((x) => x.id === m.id))]);
+    setQueue((q) => [...q, ...data.messages.filter((m) => !dismissed.current.has(m.id) && !q.some((x) => x.id === m.id))]);
   }, [pending.data, client, profileId]);
 
   const current = queue[0];
@@ -48,12 +50,14 @@ export function SystemOverlay() {
 
   const dismiss = () => {
     if (current === undefined || !armed || client === null || profileId === null) return;
+    dismissed.current.add(current.id);
     void client.call('markSeen', profileId, [current.id]);
     setQueue((q) => q.slice(1));
   };
 
   const full = current?.fullscreen === true;
-  const tone = current?.kind === 'penalty' ? 'danger' : current?.kind === 'seal' || current?.kind === 'record' ? 'seal' : 'accent';
+  const tone =
+    current?.kind === 'penalty' ? 'danger' : ['seal', 'record', 'boss', 'title', 'portal'].includes(current?.kind ?? '') ? 'seal' : 'accent';
   return (
     <AnimatePresence>
       {current !== undefined && (
@@ -70,6 +74,13 @@ export function SystemOverlay() {
           exit={{ opacity: 0 }}
           transition={{ duration: reduced ? 0 : 0.25 }}
         >
+          {current.kind === 'boss' && !reduced && (
+            <div aria-hidden data-testid="boss-burst">
+              <span className="boss-ring" />
+              <span className="boss-ring" />
+              <span className="boss-ring" />
+            </div>
+          )}
           {full && !reduced && (
             <motion.div
               aria-hidden
@@ -101,6 +112,16 @@ export function SystemOverlay() {
                 <div className="mb-3 flex justify-center text-[var(--danger)]">
                   <IconTrial size={72} />
                 </div>
+              )}
+              {full && current.kind === 'boss' && (
+                <motion.div
+                  className="mb-3 flex justify-center text-[var(--seal)]"
+                  initial={reduced ? false : { rotate: -90, scale: 0.4 }}
+                  animate={{ rotate: 0, scale: 1 }}
+                  transition={{ duration: reduced ? 0 : 0.8, ease: 'backOut' }}
+                >
+                  <IconSeal size={96} />
+                </motion.div>
               )}
               {full && current.kind === 'record' && (
                 <div className="mb-3 flex justify-center text-[var(--tone)]">

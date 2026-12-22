@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createProfile, expectNoHorizontalOverflow, expectNotCovered, startSession } from './helpers';
+import { createProfile, dismissAllVigie, expectNoHorizontalOverflow, expectNotCovered, startSession } from './helpers';
 
 test('démarrer une séance, valider une série préremplie en un geste, finir, comprendre la variation', async ({ page }) => {
   await createProfile(page);
@@ -26,6 +26,7 @@ test('démarrer une séance, valider une série préremplie en un geste, finir, 
   await expectNoHorizontalOverflow(page);
   await expectNotCovered(page, 'confirm-finish');
   await page.getByTestId('confirm-finish').click();
+  await dismissAllVigie(page);
   await expect(page.getByTestId('recap')).toBeVisible();
   await expect(page.getByTestId('recap-movement').first()).toContainText('Première mesure · 540 pts au couché');
   await expect(page.getByTestId('recap-global')).toContainText('Score : — → 540 pts');
@@ -115,6 +116,7 @@ test('export puis réimport depuis l’interface', async ({ page }) => {
   await page.getByTestId('validate-set').click();
   await page.getByTestId('finish-session').click();
   await page.getByTestId('confirm-finish').click();
+  await dismissAllVigie(page);
   await expect(page.getByTestId('recap')).toBeVisible();
   await page.getByRole('link', { name: 'Réglages', exact: true }).click();
   const download = page.waitForEvent('download');

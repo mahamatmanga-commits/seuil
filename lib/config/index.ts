@@ -12,6 +12,8 @@ import exercisesJson from '../../config/exercises.json';
 import questsJson from '../../config/quests.json';
 import loreJson from '../../config/lore.fr.json';
 import themeJson from '../../config/theme.json';
+import dungeonsJson from '../../config/dungeons.json';
+import titlesJson from '../../config/titles.json';
 import {
   EQUIPMENT,
   LOAD_MODES,
@@ -20,6 +22,9 @@ import {
   STAT_IDS,
   TIERS,
   type BaremeConfig,
+  type DungeonDef,
+  type PortalRules,
+  type TitleDef,
   type Equipment,
   type ExerciseCatalog,
   type ExerciseDef,
@@ -108,7 +113,47 @@ const balanceSchema = z.object({
   }),
   portals: z.object({ chanceOneIn: positive, durationHours: positive, xpMultiplier: positive }),
   dungeons: z.object({ xpPerClear: nonNegative }),
+  unlocks: z.object({ emblemPulse: positive }),
 });
+
+/* ───────────────────────────── Failles et titres ───────────────────────────── */
+
+const tier = z.enum(TIERS);
+const dungeonTest = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('maxReps'), exerciseId: text, clearReps: positive }),
+  z.object({ kind: z.literal('hold'), exerciseId: text, clearSeconds: positive }),
+  z.object({ kind: z.literal('density'), sets: positive, maxMinutes: positive }),
+  z.object({ kind: z.literal('loadSet'), exerciseId: text, bodyweightMultipleCenti: positive, reps: positive }),
+  z.object({ kind: z.literal('boss'), exerciseId: text, standardId: text }),
+]);
+const dungeonsSchema = z.object({
+  texts: z.object({
+    lock: z.object({ level: text, rank: text, equipment: text, bodyweight: text, noRecord: text, record: text }),
+    target: z.object({ maxReps: text, hold: text, density: text, loadSet: text, boss: text }),
+    result: z.object({ cleared: text, failed: text, bossCleared: text, bossFailed: text }),
+    exam: text,
+    examBody: text,
+  }),
+  dungeons: z
+    .array(z.object({ id: text, name: text, category: statId, tier, minLevel: positive, test: dungeonTest, lore: text }))
+    .min(1),
+});
+const titleCondition = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('streakDays'), min: positive }),
+  z.object({ kind: z.literal('recordsInMonth'), min: positive }),
+  z.object({ kind: z.literal('dungeonCategories') }),
+  z.object({ kind: z.literal('trialFirstTry') }),
+  z.object({ kind: z.literal('level'), min: positive }),
+  z.object({ kind: z.literal('seal'), tier }),
+  z.object({ kind: z.literal('sessions'), min: positive }),
+  z.object({ kind: z.literal('portals'), min: positive }),
+  z.object({ kind: z.literal('bossDefeated'), min: positive }),
+  z.object({ kind: z.literal('weeksMet'), min: positive }),
+]);
+const titlesSchema = z.object({
+  titles: z.array(z.object({ id: text, name: text, description: text, condition: titleCondition })).min(1),
+});
+export type DungeonTexts = z.infer<typeof dungeonsSchema>['texts'];
 
 /* ───────────────────────────── Exercices ───────────────────────────── */
 
@@ -164,7 +209,7 @@ const weeklyBuild = z.discriminatedUnion('kind', [
 ]);
 
 const questsSchema = z.object({
-  texts: z.object({ weakestStat: text, unmeasuredStat: text, sinceDays: text, sinceNever: text, separator: text }),
+  texts: z.object({ weakestStat: text, unmeasuredStat: text, sinceDays: text, sinceNever: text, separator: text, portalReason: text }),
   daily: z
     .array(
       z.object({
@@ -255,6 +300,10 @@ export interface GameConfig {
   readonly recapTexts: RecapTexts;
   readonly lore: Lore;
   readonly theme: Theme;
+  readonly dungeons: readonly DungeonDef[];
+  readonly dungeonTexts: DungeonTexts;
+  readonly titles: readonly TitleDef[];
+  readonly portalRules: PortalRules;
 }
 
 export interface RawConfig {
@@ -264,6 +313,8 @@ export interface RawConfig {
   readonly quests: unknown;
   readonly lore: unknown;
   readonly theme?: unknown;
+  readonly dungeons?: unknown;
+  readonly titles?: unknown;
 }
 
 function parse<T>(name: string, schema: z.ZodType<T>, value: unknown, issues: string[]): T | null {
@@ -285,7 +336,9 @@ export function buildGameConfig(raw: RawConfig): GameConfig {
   const quests = parse('quests', questsSchema, raw.quests, issues);
   const lore = parse('lore', loreSchema, raw.lore, issues);
   const theme = parse('theme', themeSchema, raw.theme ?? themeJson, issues);
-  if (!bareme || !balance || !exercises || !quests || !lore || !theme) throw new ConfigError(issues);
+  const dungeons = parse('dungeons', dungeonsSchema, raw.dungeons ?? dungeonsJson, issues);
+  const titles = parse('titles', titlesSchema, raw.titles ?? titlesJson, issues);
+  if (!bareme || !balance || !exercises || !quests || !lore || !theme || !dungeons || !titles) throw new ConfigError(issues);
 
   // Barème : seuils et bornes strictement croissants, E à 0, références d'axes valides.
   const thresholds = TIERS.map((t) => bareme.rankThresholds[t]);
@@ -328,6 +381,12 @@ export function buildGameConfig(raw: RawConfig): GameConfig {
   for (const id of standardIds) {
     if (lore.recap.movements[id] === undefined) issues.push(`lore › recap.movements : ${id} manquant`);
   }
+  for (const id of duplicates(dungeons.dungeons.map((d) => d.id))) issues.push(`dungeons › faille en double : ${id}`);
+  for (const d of dungeons.dungeons) {
+    if ('exerciseId' in d.test && !exerciseIds.includes(d.test.exerciseId)) issues.push(`dungeons › ${d.id} : exercice inconnu ${d.test.exerciseId}`);
+    if (d.test.kind === 'boss' && !standardIds.includes(d.test.standardId)) issues.push(`dungeons › ${d.id} : barème inconnu ${d.test.standardId}`);
+  }
+  for (const id of duplicates(titles.titles.map((t) => t.id))) issues.push(`titles › titre en double : ${id}`);
   if (issues.length > 0) throw new ConfigError(issues);
 
   const standards: Record<string, StandardDefinition> = {};
@@ -395,6 +454,10 @@ export function buildGameConfig(raw: RawConfig): GameConfig {
     recapTexts: lore.recap,
     lore,
     theme,
+    dungeons: dungeons.dungeons as unknown as DungeonDef[],
+    dungeonTexts: dungeons.texts,
+    titles: titles.titles as TitleDef[],
+    portalRules: balance.portals,
   };
 }
 
@@ -409,6 +472,8 @@ export function loadGameConfig(): GameConfig {
     quests: questsJson,
     lore: loreJson,
     theme: themeJson,
+    dungeons: dungeonsJson,
+    titles: titlesJson,
   });
   return cached;
 }

@@ -14,7 +14,7 @@ L'univers est original : les noms, les textes et la terminologie sont centralis�
 | 2 | Tracker : base SQLite locale, saisie de séance, bibliothèque d'exercices, historique, export/import | **Terminée** |
 | 3 | Panneau de statut, direction artistique, messages de la Vigie, courbe du score, démo | **Terminée** |
 | 4 | Directives : génération quotidienne, validation, série, zone rouge, rouille, Veille | **Terminée** |
-| 5 | Failles, épreuves, brèches, titres | À faire |
+| 5 | Failles, Gardiens, examen d'ascension, brèches, titres | **Terminée** |
 | 6 | PWA : installation, hors ligne, carte de rang PNG | À faire |
 
 ## Prérequis
@@ -94,7 +94,7 @@ Le rapport de couverture HTML est écrit dans `coverage/index.html`.
 ## Organisation
 
 ```
-app/            Pages Next.js (export statique, 100 % client) : statut, directives, séance, historique, exercices, réglages, bienvenue
+app/            Pages Next.js (export statique, 100 % client) : statut, directives, séance, failles, titres, historique, exercices, réglages, bienvenue
 components/     Interface : statut, tracker, bilan, Vigie (system-overlay), emblèmes de rang, icônes géométriques
   ui/           Primitives shadcn/ui (Button, Progress) restylées : biseaux, cyan lumineux, capitales condensées
   charts/       Radar des statistiques et courbe du score (SVG)
@@ -108,15 +108,17 @@ lib/engine/     Moteur de jeu : TypeScript pur, aucun import hors du dossier, au
   stats/        FOR, END, VIT, CON, VOL
   guards/       +5 % maximum, 48 h de récupération, 6 jours sur 7
   quests/       journées types, générateur quotidien et hebdomadaire, progression, validations
+  dungeons/     failles et Gardiens (disponibilité, cible plafonnée, résultat), brèches (tirage, défi)
+  titles/       conditions de déblocage des titres
 lib/db/         Schéma Drizzle neutre (columns.ts seul lié à SQLite), migrations embarquées
-lib/services/   Services applicatifs : profil, exercices, séances, bilan, export/import, état
+lib/services/   Services applicatifs : profil, exercices, séances, bilan, directives, failles, titres, export/import, état
 lib/worker/     Web Worker propriétaire de la base (SQLite WebAssembly dans l'OPFS)
 lib/client/     Client RPC typé, verrou d'onglet, hooks React, état Zustand
 lib/config/     Lecture et validation (zod) des fichiers de config/
-config/         Barème versionné, équilibrage, exercices, quêtes, univers, couleurs (theme.json) : modifiables sans code
+config/         Barème versionné, équilibrage, exercices, quêtes, failles (dungeons.json), titres (titles.json), univers, couleurs (theme.json) : modifiables sans code
 tests/          Vitest : moteur (100 %), configuration, services sur SQLite en mémoire
 e2e/            Playwright : parcours mobiles sur le build statique
-docs/REGLES.md  Les règles du jeu : barème, rang, épreuve, pénalités, XP, statistiques, quêtes
+docs/REGLES.md  Les règles du jeu : barème, rang, épreuve, pénalités, XP, statistiques, quêtes, failles, brèches, titres
 ```
 
 `docs/proposition/` contient la proposition d'architecture validée avant l'implémentation. Les types effectivement implémentés sont dans `lib/engine/types.ts`.

@@ -56,6 +56,17 @@ export function RecapPanel({ recap }: { readonly recap: RecapView }) {
         </Panel>
       )}
 
+      {recap.dungeon !== null && (
+        <Panel title={recap.dungeon.boss ? 'Gardien' : 'Faille'} tone={recap.dungeon.status === 'cleared' ? 'seal' : 'quiet'} testId="recap-dungeon">
+          <p className="font-system text-lg tracking-wider uppercase">{recap.dungeon.name}</p>
+          <p className="font-semibold">{recap.dungeon.resultText}</p>
+          <Muted>
+            Objectif : {recap.dungeon.targetText}
+            {recap.dungeon.xp > 0 ? ` · +${recap.dungeon.xp} XP` : recap.dungeon.status === 'cleared' ? ' · déjà franchie cette semaine' : ''}
+          </Muted>
+        </Panel>
+      )}
+
       <Panel title="Directives et XP" testId="recap-quests">
         {recap.quests.length === 0 ? (
           <Muted>Aucune directive remplie pendant cette séance.</Muted>

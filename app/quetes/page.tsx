@@ -120,6 +120,12 @@ export default function QuestsPage() {
 
       {t !== undefined && !t.frozen && (
         <>
+          {t.portal !== null && (
+            <div data-testid="portal">
+              <p className="font-system mb-2 text-sm tracking-[0.3em] text-[var(--seal)] uppercase">Brèche · jusqu’au {new Date(t.portal.deadlineUtc).toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</p>
+              <Card q={t.portal} profileId={profileId!} tone="accent" />
+            </div>
+          )}
           {t.penalty !== null && (
             <div data-testid="penalty-zone">
               <p className="font-system mb-2 text-sm tracking-[0.3em] text-[var(--danger)] uppercase">Zone rouge</p>

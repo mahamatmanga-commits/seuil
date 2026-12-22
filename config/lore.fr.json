@@ -171,6 +171,22 @@
     "penalty": {
       "title": "Zone rouge",
       "body": "La directive principale d'hier n'a pas été accomplie. Une directive supplémentaire s'ajoute aujourd'hui, courte et sans XP. Rien d'autre."
+    },
+    "boss": {
+      "title": "Gardien vaincu",
+      "body": "{name} : ton record est tombé. Le score suit."
+    },
+    "dungeon": {
+      "title": "{name} franchie",
+      "body": "La mesure est consignée."
+    },
+    "titleUnlocked": {
+      "title": "Titre obtenu",
+      "body": "« {name} » est disponible. Un seul titre s'affiche sous le rang : à toi de choisir."
+    },
+    "portal": {
+      "title": "Une brèche s'est ouverte",
+      "body": "Défi bonus pour 24 h, XP doublée : {challenge}"
     }
   }
 }

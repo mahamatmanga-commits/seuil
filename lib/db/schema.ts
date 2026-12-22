@@ -36,6 +36,10 @@ export const profile = table('profile', {
   heightMm: int('height_mm'),
   restTimerSec: int('rest_timer_sec').notNull().default(120),
   restTimerEnabled: bool('rest_timer_enabled').notNull().default(true),
+  /** Un seul titre équipé à la fois. */
+  equippedTitleId: str('equipped_title_id'),
+  /** Option d'affichage débloquée par le niveau. */
+  emblemPulse: bool('emblem_pulse').notNull().default(false),
 });
 
 export const profileEquipment = table(
@@ -256,7 +260,7 @@ export const quest = table(
     questKey: str('quest_key').notNull(),
     periodKey: str('period_key').notNull(),
     civilDate: civilDate('civil_date').notNull(),
-    slot: enumText('slot', ['main', 'secondary', 'optional', 'weekly1', 'weekly2', 'penalty']).notNull(),
+    slot: enumText('slot', ['main', 'secondary', 'optional', 'weekly1', 'weekly2', 'penalty', 'portal']).notNull(),
     templateId: str('template_id').notNull(),
     status: enumText('status', ['active', 'replaced']).notNull(),
     generatedAtUtc: utcMs('generated_at_utc').notNull(),
@@ -277,10 +281,46 @@ export const questCompletion = table('quest_completion', {
   profileId: id('profile_id').notNull().references(() => profile.id, { onDelete: 'cascade' }),
   questId: str('quest_id').notNull(),
   templateId: str('template_id').notNull(),
-  slot: enumText('slot', ['main', 'secondary', 'optional', 'weekly1', 'weekly2', 'penalty']).notNull(),
+  slot: enumText('slot', ['main', 'secondary', 'optional', 'weekly1', 'weekly2', 'penalty', 'portal']).notNull(),
   periodKey: str('period_key').notNull(),
   civilDate: civilDate('civil_date').notNull(),
   completedAtUtc: utcMs('completed_at_utc').notNull(),
   validation: enumText('validation', ['log', 'manual']).notNull(),
   rewardXp: int('reward_xp').notNull(),
 });
+
+/** Passage dans une faille : une séance dédiée, sa cible figée à l'entrée, son résultat. */
+export const dungeonRun = table(
+  'dungeon_run',
+  {
+    id: id('id').primaryKey(),
+    profileId: id('profile_id').notNull().references(() => profile.id, { onDelete: 'cascade' }),
+    dungeonId: str('dungeon_id').notNull(),
+    sessionId: id('session_id').notNull().references(() => session.id, { onDelete: 'cascade' }),
+    status: enumText('status', ['inProgress', 'cleared', 'failed']).notNull(),
+    target: json<Record<string, unknown>>('target').notNull(),
+    measured: int('measured'),
+    weekKey: str('week_key').notNull(),
+    startedAtUtc: utcMs('started_at_utc').notNull(),
+    finishedAtUtc: utcMs('finished_at_utc'),
+  },
+  (t) => [index('dungeon_run_profile').on(t.profileId), uniqueIndex('dungeon_run_session').on(t.sessionId)],
+);
+
+/** Titres, recopiés depuis config/titles.json. */
+export const title = table('title', {
+  id: str('id').primaryKey(),
+  name: str('name').notNull(),
+  description: str('description').notNull(),
+  condition: json<Record<string, unknown>>('condition').notNull(),
+});
+
+export const unlockedTitle = table(
+  'unlocked_title',
+  {
+    profileId: id('profile_id').notNull().references(() => profile.id, { onDelete: 'cascade' }),
+    titleId: str('title_id').notNull(),
+    unlockedAtUtc: utcMs('unlocked_at_utc').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.profileId, t.titleId] })],
+);

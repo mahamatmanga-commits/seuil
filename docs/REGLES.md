@@ -179,8 +179,10 @@ La régularité s'affiche en **semaines** (du lundi au dimanche, à l'heure loca
 | **Plafond quotidien des directives** | **70** |
 | Objectif hebdomadaire (× 2) | 50 chacun, hors plafond |
 | Directive de zone rouge | 0 |
+| Défi de brèche | 40 (secondaire × 2), hors plafond |
+| Faille ou Gardien franchi | 30, une fois par faille et par semaine, hors plafond |
 
-Les brèches (XP double) et les failles (30 XP par réussite) arrivent en phase 5 ; leurs valeurs sont déjà dans `balance.json`.
+Seules les directives quotidiennes comptent dans le plafond de 70. Le niveau 6 débloque une option d'affichage, la pulsation de l'emblème de rang (Réglages → Affichage), désactivable à tout moment et coupée par « réduire les animations ».
 
 ## 6. Statistiques du panneau de statut
 
@@ -285,16 +287,75 @@ Elles sont générées localement au premier lancement de la journée, par des r
 
 Les objectifs hebdomadaires s'adaptent aux jours prévus restants à partir du jour de génération, hors Veille. Les séances et les ressentis comptent les jours prévus restants. Les groupes et les mouvements classés sont plafonnés par ce que le programme permet. Le jeu en tire deux par semaine, en évitant ceux de la semaine précédente.
 
-## 8. Garde-fous non négociables
+## 8. Failles, Gardiens, examen d'ascension, brèches, titres
+
+### Failles (`config/dungeons.json`)
+
+Une faille est une séance de référence standardisée : un test court, toujours le même, qu'on peut retenter.
+
+| Faille | Catégorie | Rang | Niv. | Test |
+| --- | --- | --- | --: | --- |
+| Faille des pompes | END | E | 1 | Une série de pompes, franchie à 15 répétitions |
+| Faille du gainage | CON | E | 2 | Planche tenue 60 s |
+| Faille de la cadence | VIT | D | 3 | 12 séries de travail en moins de 35 min |
+| Faille des tractions | END | D | 4 | Une série, franchie à 8 répétitions |
+| Faille des barres parallèles | END | C | 5 | Une série de dips, franchie à 15 répétitions |
+| Faille du poids porté | FOR | C | 5 | Squat à 1 × le poids de corps, 5 répétitions |
+| Faille du miroir | FOR | B | 8 | Couché à 1 × le poids de corps, 3 répétitions |
+| Faille de la charge et demie | FOR | A | 12 | Squat à 1,5 × le poids de corps, 3 répétitions |
+| Faille du double | FOR | S | 16 | Soulevé de terre à 2 × le poids de corps, 3 répétitions |
+
+- **Ouverture** : il faut le niveau, le rang courant (au moins égal au palier demandé) et le matériel de l'exercice. Chaque verrou est affiché en clair.
+- **Charge plafonnée** : une faille à charge part du poids de corps, arrondi vers le bas au pas de 0,5 kg. Le poids de corps ne sert qu'à ce calcul. Si cette charge dépasse le dernier record de l'exercice de plus de 5 %, la faille reste verrouillée (« Marque insuffisante »). Sans aucune marque sur l'exercice, elle l'est aussi (« Aucune marque sur ce mouvement »). La faille ne propose donc jamais une charge jamais approchée.
+- **Passage** : « Entrer » ouvre une séance liée à la faille, avec son exercice présélectionné. Une seule séance peut être en cours. Le résultat est lu dans le journal à la fin de la séance : la meilleure série pour les répétitions et le maintien, le nombre de séries et la durée pour la cadence.
+- **Récompense** : 30 XP à la première réussite de chaque faille dans la semaine. Une faille non franchie reste ouverte, sans pénalité.
+
+### Gardiens
+
+Un Gardien par mouvement principal : couché, squat, soulevé de terre, développé militaire. Ils s'ouvrent au niveau 4, dès qu'un record existe sur le mouvement.
+
+- **Victoire** : battre son propre meilleur indice de jeu, sur une série de 1 à 10 répétitions. Ce n'est jamais un maximum imposé.
+- **Suggestion** : même charge, une répétition de plus. À 10 répétitions, plafond des séries classées, la suggestion ajoute un pas de charge, sans dépasser le record + 5 %.
+- **Affichage** : une victoire déclenche l'animation plein écran du Gardien, qui remplace le message de record de la même séance. Elle rapporte aussi les 30 XP d'une faille.
+
+### Examen d'ascension
+
+C'est l'Épreuve du Seuil (section 3) vue depuis l'écran des failles. Quand un rang est atteint sans être scellé, l'écran l'annonce : « Rang B atteint. Pour le sceller : une autre séance, un autre jour, sur … ». Il n'y a pas de règle à part : la confirmation suit l'épreuve.
+
+### Brèches
+
+- **Tirage** : à l'ouverture de l'application, une brèche s'ouvre avec une chance sur 20. Le tirage est déterministe : un hachage du profil et de la date, une seule fois par jour, sans hasard caché.
+- **Exceptions** : jamais pendant la Veille, jamais le jour de création du profil.
+- **Défi** : un défi bonus déclaratif, hors séance et différent des directives du jour, valable 24 h, même au-delà de minuit. Il rapporte 40 XP (secondaire × 2), hors plafond.
+- **Sans conséquence** : une brèche ignorée se referme sans pénalité.
+
+### Titres (`config/titles.json`)
+
+Les titres se débloquent par condition, calculée depuis le journal, les validations et les failles. Une fois obtenu, un titre reste acquis. Un seul est équipé à la fois ; il s'affiche sous le rang, sur l'écran de statut, et se change depuis l'écran des titres.
+
+| Titre | Condition |
+| --- | --- |
+| Première trace | Terminer une première séance |
+| Veilleur | 30 jours de série de directives principales |
+| Trois marques | 3 records dans le même mois |
+| Arpenteur des failles | Une faille franchie dans chaque catégorie |
+| Du premier coup | Une Épreuve du Seuil réussie à la première tentative |
+| Constant | 8 semaines conformes au planning |
+| Dixième palier | Niveau 10 |
+| Porteur de sceau | Sceau B |
+| Passe-brèche | 3 défis de brèche relevés |
+| Briseur de garde | Un Gardien vaincu |
+
+## 9. Garde-fous non négociables
 
 - Aucun objectif de poids corporel, aucune calorie, aucun commentaire sur le physique. Le poids de corps sert uniquement à normaliser la force.
 - Aucune quête sur un groupe musculaire non récupéré (48 h). Jamais plus de six jours d'entraînement sur sept : le planning est refusé au-delà, et le septième jour devient un jour de repos.
 - La Veille coupe toute pénalité, sans justification à fournir.
 - Une pénalité ne fait jamais perdre plus d'un rang.
-- Aucune charge suggérée ne dépasse de plus de 5 % le dernier record constaté (`guards/load-cap.ts`, arrondi au pas de 0,5 kg). En phase 1, les directives ne suggèrent que des charges déjà réalisées.
+- Aucune charge suggérée ne dépasse de plus de 5 % le dernier record constaté (`guards/load-cap.ts`, arrondi au pas de 0,5 kg). Les directives ne suggèrent que des charges déjà réalisées. Les failles et les Gardiens restent sous le plafond, ou verrouillés.
 - Aucun outil publicitaire, aucun transfert externe de données personnelles, aucun faux classement communautaire.
 
-## 9. Messages de la Vigie
+## 10. Messages de la Vigie
 
 La Vigie n'envoie pas de notifications éphémères (« toasts »). Ses messages sont des panneaux qui se matérialisent au centre, avec un balayage lumineux, et bloquent l'interface une seconde avant de pouvoir être fermés.
 
@@ -302,23 +363,28 @@ La Vigie n'envoie pas de notifications éphémères (« toasts »). Ses messages
 | --- | --- |
 | Sceau confirmé (passage de rang) | Plein écran, emblème du rang |
 | Marque battue (record) | Plein écran |
+| Gardien vaincu | Plein écran, anneaux |
+| Zone rouge | Plein écran, ton d'alerte |
 | Épreuve ouverte, tentative, cible ajustée, épreuve close | Panneau central |
+| Faille franchie, titre obtenu, brèche ouverte, niveau atteint | Panneau central |
 
 Règles d'affichage :
 - Les événements sont recalculés depuis les sources. Un événement vu est consigné et n'est jamais rejoué, même après un export puis un réimport.
 - Rien ne s'affiche pendant une séance en cours : les marques apparaissent à la fin, avec le bilan. Il n'y a jamais de plein écran entre deux séries.
-- Au-delà de trois événements en attente (après un import, par exemple), les plus anciens sont consignés sans animation.
+- Au-delà de trois événements en attente (après un import, par exemple), seuls trois sont montrés : d'abord les pleins écrans, puis les plus récents. Les autres sont consignés sans animation.
 - Avec la préférence « réduire les animations », le panneau apparaît sans mouvement ; le blocage d'une seconde est conservé.
 
 Les textes sont dans `config/lore.fr.json` (section `system`). La Vigie constate, elle ne fait pas la morale.
 
-## 10. Où changer quoi
+## 11. Où changer quoi
 
 | Fichier | Contenu |
 | --- | --- |
 | `config/bareme/v1.json` | Bornes, seuils de rang, plafond, fenêtre de 3 séances, axes |
-| `config/balance.json` | Niveau, récompenses, plafonds, pénalités, rouille, garde-fous, statistiques, brèches, failles |
+| `config/balance.json` | Niveau, récompenses, plafonds, pénalités, rouille, garde-fous, statistiques, brèches, failles, déblocages d'affichage |
 | `config/quests.json` | Modèles de directives et d'objectifs, textes du générateur |
+| `config/dungeons.json` | Failles et Gardiens : catégorie, rang, niveau, test, textes |
+| `config/titles.json` | Titres et conditions de déblocage |
 | `config/exercises.json` | Exercices, groupes musculaires, matériel, mode de saisie de la charge |
 | `config/lore.fr.json` | Nom de l'application et de l'entité, terminologie, textes de jeu et messages de la Vigie |
 | `config/theme.json` | Couleurs de l'interface, des rangs et des données (la couleur des courbes est validée pour le fond sombre) |
