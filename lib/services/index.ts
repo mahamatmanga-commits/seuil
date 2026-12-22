@@ -8,6 +8,7 @@ import { migrate } from '../db/migrate';
 import type { SqlRunner } from '../db/runner';
 import type { Clock } from '../platform/clock';
 import { createContext, type ServiceContext } from './context';
+import * as card from './card';
 import * as demo from './demo';
 import * as dungeons from './dungeons';
 import * as titles from './titles';
@@ -51,6 +52,7 @@ export function createServices(ctx: ServiceContext, options: { readonly isDemo?:
     refreshDaily: (profileId: string) => status.refreshDaily(ctx, profileId),
     getStatus: (profileId: string) => status.getStatus(ctx, profileId),
     listRecords: (profileId: string) => status.listRecords(ctx, profileId),
+    rankCardSource: (profileId: string) => card.rankCardSource(ctx, profileId, isDemo),
 
     createProfile: (input: profile.ProfileInput) => profile.createProfile(ctx, input),
     getProfile: (profileId: string) => profile.getProfile(ctx, profileId),

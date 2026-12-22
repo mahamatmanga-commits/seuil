@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { IconHistory, IconQuest, IconRift, IconSession, IconSettings, IconStatus } from './icons';
 import { DemoBadge } from './demo-badge';
+import { UpdateBanner } from './pwa-provider';
 import { SystemOverlay } from './system-overlay';
 
 const NAV = [
@@ -23,6 +24,7 @@ export function Shell({ children, nav = true }: { readonly children: ReactNode; 
   return (
     <>
       <DemoBadge />
+      <UpdateBanner />
       <SystemOverlay />
       <main className={`mx-auto w-full max-w-xl px-4 pt-4 ${nav ? 'pb-28' : 'pb-8'}`}>{children}</main>
       {nav && (

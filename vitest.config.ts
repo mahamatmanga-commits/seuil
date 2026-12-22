@@ -10,9 +10,9 @@ export default defineConfig({
     environment: 'node',
     coverage: {
       provider: 'v8',
-      include: ['lib/engine/**/*.ts'],
+      include: ['lib/engine/**/*.ts', 'lib/card/**/*.ts'],
       reporter: ['text', 'html'],
-      // Le moteur est le cœur du produit : 100 % ou la commande échoue.
+      // Le moteur et la carte de rang (garde-fous de confidentialité) : 100 % ou la commande échoue.
       thresholds: { lines: 100, functions: 100, branches: 100, statements: 100 },
     },
   },

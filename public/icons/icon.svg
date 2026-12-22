@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- SEUIL : un encadrement de porte biseauté et sa ligne de seuil, lumineux. Contenu dans la zone sûre des icônes masquables. -->
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="0%" r="100%">
+      <stop offset="0" stop-color="#0c2048"/>
+      <stop offset="1" stop-color="#050915"/>
+    </radialGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="7" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <g filter="url(#glow)" fill="none" stroke-linejoin="miter" stroke-linecap="square">
+    <path d="M178 344 V184 L214 148 H298 L334 184 V344" stroke="#38e1ff" stroke-width="22"/>
+    <path d="M226 344 V206 L242 190 H270 L286 206 V344" stroke="#38e1ff" stroke-width="9" stroke-opacity="0.55"/>
+    <path d="M124 360 H388" stroke="#e6eefc" stroke-width="22"/>
+  </g>
+</svg>

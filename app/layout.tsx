@@ -7,6 +7,7 @@ import '@fontsource/barlow-condensed/500.css';
 import '@fontsource/barlow-condensed/600.css';
 import '@fontsource/barlow-condensed/700.css';
 import { DbProvider } from '@/components/db-provider';
+import { PwaProvider } from '@/components/pwa-provider';
 import { loadGameConfig } from '@/lib/config';
 import { TIERS } from '@/lib/engine';
 import './globals.css';
@@ -34,6 +35,16 @@ const themeVars = {
 export const metadata: Metadata = {
   title: lore.app.name,
   description: `${lore.app.tagline} Suivi de musculation gamifié, données locales à cet appareil.`,
+  applicationName: lore.app.name,
+  icons: {
+    icon: [
+      { url: '/icons/icon.svg', type: 'image/svg+xml' },
+      { url: '/icons/icon-32.png', sizes: '32x32', type: 'image/png' },
+    ],
+    apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180' }],
+  },
+  appleWebApp: { capable: true, title: lore.app.name, statusBarStyle: 'black-translucent' },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
@@ -47,6 +58,7 @@ export default function RootLayout({ children }: { readonly children: ReactNode 
   return (
     <html lang="fr" style={themeVars}>
       <body className="min-h-dvh antialiased">
+        <PwaProvider />
         <DbProvider>{children}</DbProvider>
       </body>
     </html>

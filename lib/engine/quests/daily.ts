@@ -258,7 +258,10 @@ export function dailyCandidates(
     if (!template.dayTypes.includes(facts.dayType) || template.minLevel > ctx.level) continue;
     const resolved = resolve(template, facts, ctx, catalog, rules);
     if (resolved === null) continue;
-    const priority = Math.min(facts.weakness.length, ...template.stats.map((s) => facts.weakness.indexOf(s)));
+    // -1 : modèle prioritaire ce type de journée, avant la statistique la plus faible.
+    const priority = template.firstOn?.includes(facts.dayType)
+      ? -1
+      : Math.min(facts.weakness.length, ...template.stats.map((s) => facts.weakness.indexOf(s)));
     out.push({ ...resolved, template, priority });
   }
   return out;

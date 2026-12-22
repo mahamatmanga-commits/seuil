@@ -188,5 +188,25 @@
       "title": "Une brèche s'est ouverte",
       "body": "Défi bonus pour 24 h, XP doublée : {challenge}"
     }
+  },
+  "card": {
+    "heading": "Carte de rang",
+    "rank": "Rang {tier}",
+    "rankDivision": "Rang {tier} · {division}",
+    "noRank": "En attente de mesures",
+    "points": "{points} pts",
+    "provisional": "{points} pts · provisoire",
+    "seal": "Sceau {tier}",
+    "sealOn": "Sceau {tier} · scellé le {date}",
+    "noSeal": "Aucun sceau confirmé",
+    "level": "Niveau {level}",
+    "movement": "{points} pts",
+    "movementLoad": "{points} pts · {best}",
+    "notMeasured": "non mesurée",
+    "bodyweight": "Poids de corps : {weight}",
+    "note": "Note : « {note} »",
+    "demo": "Démo · saison fictive",
+    "footer": "{bareme} · créée sur l'appareil, sans compte",
+    "alt": "Carte de rang {app}."
   }
 }

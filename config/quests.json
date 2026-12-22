@@ -46,6 +46,9 @@
       "dayTypes": [
         "discovery"
       ],
+      "firstOn": [
+        "discovery"
+      ],
       "stats": [
         "CON",
         "FOR"

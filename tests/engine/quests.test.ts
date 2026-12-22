@@ -108,7 +108,9 @@ describe('journées types', () => {
     expect(plan.dayType).toBe('discovery');
     expect(plan.quests.map((q) => q.slot)).toEqual(['main', 'secondary', 'optional']);
     expect(plan.quests.some((q) => q.type === 'comparison')).toBe(false);
-    expect(plan.quests[0]!.reason).toContain('pas encore mesurée');
+    // La directive principale d'un jour de découverte est la première séance, avant toute statistique.
+    expect(plan.quests[0]).toMatchObject({ templateId: 'seance.premiere', reason: 'Aucune séance au journal pour l’instant.'.replace('’', "'") });
+    expect(plan.quests.slice(1).some((q) => q.reason.includes('pas encore mesurée'))).toBe(true);
     expect(new Set(plan.quests.map((q) => q.type)).size).toBe(3);
   });
 

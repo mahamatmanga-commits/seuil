@@ -108,6 +108,13 @@ export default function StatusPage() {
         <p className="mt-3 text-xs text-[var(--muted)]">
           {g.detail} · {s.baremeLabel}
         </p>
+        <Link
+          href="/carte/"
+          className="bevel bevel-sm mt-3 flex min-h-11 items-center justify-center bg-[var(--surface)] font-system tracking-wider uppercase shadow-[inset_0_0_0_1px_var(--line)]"
+          data-testid="open-card"
+        >
+          Carte de rang
+        </Link>
       </Panel>
 
       <div className="grid grid-cols-2 gap-3">

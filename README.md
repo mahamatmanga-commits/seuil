@@ -15,7 +15,7 @@ L'univers est original : les noms, les textes et la terminologie sont centralis�
 | 3 | Panneau de statut, direction artistique, messages de la Vigie, courbe du score, démo | **Terminée** |
 | 4 | Directives : génération quotidienne, validation, série, zone rouge, rouille, Veille | **Terminée** |
 | 5 | Failles, Gardiens, examen d'ascension, brèches, titres | **Terminée** |
-| 6 | PWA : installation, hors ligne, carte de rang PNG | À faire |
+| 6 | PWA : installation, hors ligne, mises à jour, carte de rang PNG | **Terminée** |
 
 ## Prérequis
 
@@ -37,7 +37,7 @@ Lancer l'application en développement (http://localhost:3000) :
 npm run dev
 ```
 
-Construire la version statique (dossier `out/`) :
+Construire la version statique (dossier `out/`). Le build écrit aussi `out/sw.js`, le service worker hors ligne :
 
 ```bash
 npm run build
@@ -89,15 +89,23 @@ Après une modification de `lib/db/schema.ts`, générer la migration et l'embar
 npm run db:generate
 ```
 
+Après une modification de `public/icons/icon.svg`, régénérer les icônes PNG (Chromium de Playwright) :
+
+```bash
+npm run icons
+```
+
 Le rapport de couverture HTML est écrit dans `coverage/index.html`.
 
 ## Organisation
 
 ```
-app/            Pages Next.js (export statique, 100 % client) : statut, directives, séance, failles, titres, historique, exercices, réglages, bienvenue
+app/            Pages Next.js (export statique, 100 % client) : statut, directives, séance, failles, titres, carte de rang, historique, exercices, réglages, bienvenue ; manifest.ts
 components/     Interface : statut, tracker, bilan, Vigie (system-overlay), emblèmes de rang, icônes géométriques
   ui/           Primitives shadcn/ui (Button, Progress) restylées : biseaux, cyan lumineux, capitales condensées
   charts/       Radar des statistiques et courbe du score (SVG)
+  rank-card/    Dessin de la carte de rang sur canvas
+  pwa-provider  Service worker : enregistrement, bannière de mise à jour
 lib/engine/     Moteur de jeu : TypeScript pur, aucun import hors du dossier, aucune lecture de l'heure
   units/        grammes, fractions exactes (BigInt), saisie des charges
   time/         dates civiles, minuit local, changements d'heure
@@ -110,15 +118,18 @@ lib/engine/     Moteur de jeu : TypeScript pur, aucun import hors du dossier, au
   quests/       journées types, générateur quotidien et hebdomadaire, progression, validations
   dungeons/     failles et Gardiens (disponibilité, cible plafonnée, résultat), brèches (tirage, défi)
   titles/       conditions de déblocage des titres
+lib/card/       Carte de rang : contenu selon les choix de confidentialité, géométrie des emblèmes (100 % couvert)
 lib/db/         Schéma Drizzle neutre (columns.ts seul lié à SQLite), migrations embarquées
 lib/services/   Services applicatifs : profil, exercices, séances, bilan, directives, failles, titres, export/import, état
 lib/worker/     Web Worker propriétaire de la base (SQLite WebAssembly dans l'OPFS)
-lib/client/     Client RPC typé, verrou d'onglet, hooks React, état Zustand
+lib/client/     Client RPC typé, verrou d'onglet, hooks React, état Zustand, état de l'application installable
 lib/config/     Lecture et validation (zod) des fichiers de config/
 config/         Barème versionné, équilibrage, exercices, quêtes, failles (dungeons.json), titres (titles.json), univers, couleurs (theme.json) : modifiables sans code
-tests/          Vitest : moteur (100 %), configuration, services sur SQLite en mémoire
+public/icons/   Icône de l'application (SVG source et PNG générés)
+scripts/        Préparation du build, service worker (sw-template.js, build-sw.mjs), icônes, serveur statique de test
+tests/          Vitest : moteur et carte (100 %), configuration, services sur SQLite en mémoire, liste hors ligne
 e2e/            Playwright : parcours mobiles sur le build statique
-docs/REGLES.md  Les règles du jeu : barème, rang, épreuve, pénalités, XP, statistiques, quêtes, failles, brèches, titres
+docs/REGLES.md  Les règles du jeu : barème, rang, épreuve, pénalités, XP, statistiques, quêtes, failles, brèches, titres, carte de rang
 ```
 
 `docs/proposition/` contient la proposition d'architecture validée avant l'implémentation. Les types effectivement implémentés sont dans `lib/engine/types.ts`.
@@ -137,6 +148,26 @@ docs/REGLES.md  Les règles du jeu : barème, rang, épreuve, pénalités, XP, s
 - **Exemple de référence** : il est reproduit sur les deux dernières séances de couché.
 - **Base séparée** : la démo vit dans son propre fichier (`demo.sqlite3`). Le repère « Démo » reste affiché sur tous les écrans, et en sortir ne touche pas aux vraies données.
 - **Garde-fou** : la génération de la démo refuse de s'exécuter dans la vraie base.
+
+## Installation et hors ligne
+
+SEUIL s'installe comme une application : icône sur l'écran d'accueil, plein écran, sans barre d'adresse.
+
+- **Android et ordinateur (Chrome, Edge)** : Réglages → Application → « Installer l'application », ou le menu du navigateur.
+- **iPhone et iPad (Safari)** : bouton Partager, puis « Sur l'écran d'accueil ».
+
+Au premier chargement de la version construite, le service worker met toute l'application en cache : pages, scripts, polices et moteur SQLite. Ensuite, elle s'ouvre et fonctionne entièrement sans réseau : saisie, directives, failles, historique, carte de rang. Les données ne passent jamais par ce cache ; elles restent dans la base locale.
+
+- **Mises à jour** : une nouvelle version s'installe en arrière-plan puis attend. Une bannière propose « Mettre à jour », et rien ne se recharge sans ce geste.
+- **Stockage protégé** : Réglages → Application → « Protéger » demande au navigateur de ne pas effacer les données quand l'appareil manque de place. L'export reste la seule vraie sauvegarde.
+- **En développement** (`npm run dev`), le service worker n'est pas enregistré.
+
+## Carte de rang
+
+Depuis l'écran de statut, « Carte de rang » crée une image PNG de 1080 × 1350 px, sur l'appareil, avec un aperçu avant export.
+
+- **Masqués par défaut** : poids de corps, dates précises, notes, et charges des records (qui, avec les scores, trahiraient le poids de corps).
+- **Envoi** : l'image ne part que sur un geste, « Enregistrer l'image » ou « Partager… ». Le détail est dans `docs/REGLES.md`, section 11.
 
 ## Données
 

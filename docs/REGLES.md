@@ -226,7 +226,7 @@ Elles sont générées localement au premier lancement de la journée, par des r
 1. **Exercices disponibles** : ceux de la séance choisie si elle existe, sinon ceux du programme (les mouvements suivis), dont tout le matériel est disponible.
 2. **Exercices travaillables** : ceux dont tous les groupes musculaires sont récupérés depuis au moins 48 h, comptées à l'instant de la génération.
 3. **Candidats** : chaque modèle compatible avec la journée type et le niveau est paramétré. Il choisit le groupe ou l'exercice travaillé il y a le plus longtemps, ce qui fait tourner les groupes musculaires. Un modèle qui réclame un exercice absent, du matériel indisponible, un groupe non récupéré ou un historique inexistant est écarté.
-4. **Priorité** : les statistiques sont triées de la plus faible à la plus forte ; une statistique non mesurée passe en tête et `tieOrder` départage les égalités. Les candidats qui visent la plus faible passent devant.
+4. **Priorité** : un modèle marqué `firstOn` pour la journée type passe avant tout (la première séance, un jour de découverte). Ensuite, les statistiques sont triées de la plus faible à la plus forte ; une statistique non mesurée passe en tête et `tieOrder` départage les égalités. Les candidats qui visent la plus faible passent devant.
 5. **Choix de chaque emplacement** (principale, secondaire, optionnelle) :
    - **jamais relâché** : le temps cumulé reste sous 60 minutes ; les quêtes liées à la séance partagent le temps de la séance au lieu de s'additionner ;
    - **préférences relâchées dans l'ordre** si aucun candidat ne les satisfait toutes : pas de modèle utilisé les 2 jours précédents, puis des types différents (entraînement, habitude, comparaison, préparation), puis un modèle déjà écarté par un remplacement aujourd'hui ;
@@ -354,6 +354,7 @@ Les titres se débloquent par condition, calculée depuis le journal, les valida
 - Une pénalité ne fait jamais perdre plus d'un rang.
 - Aucune charge suggérée ne dépasse de plus de 5 % le dernier record constaté (`guards/load-cap.ts`, arrondi au pas de 0,5 kg). Les directives ne suggèrent que des charges déjà réalisées. Les failles et les Gardiens restent sous le plafond, ou verrouillés.
 - Aucun outil publicitaire, aucun transfert externe de données personnelles, aucun faux classement communautaire.
+- La carte de rang partageable masque par défaut le poids de corps, les dates précises et les notes privées. Elle masque aussi les charges des records : avec les scores, elles permettraient d'estimer le poids de corps. Elle montre un aperçu avant export et ne part jamais toute seule (section 11).
 
 ## 10. Messages de la Vigie
 
@@ -376,7 +377,28 @@ Règles d'affichage :
 
 Les textes sont dans `config/lore.fr.json` (section `system`). La Vigie constate, elle ne fait pas la morale.
 
-## 11. Où changer quoi
+## 11. Carte de rang
+
+Une image PNG de 1080 × 1350 px, créée sur l'appareil (canvas), sans service externe ni compte. On l'ouvre depuis l'écran de statut.
+
+| Élément | Par défaut | Remarque |
+| --- | --- | --- |
+| Pseudo | affiché | |
+| Titre équipé | affiché | |
+| Rang, score, sceau, niveau, scores des mouvements, statistiques | toujours | le score provisoire est signalé comme tel |
+| Charges des records | **masquées** | avec les scores, elles permettraient d'estimer le poids de corps |
+| Poids de corps | **masqué** | |
+| Dates précises | **masquées** | seul le mois apparaît ; le sceau n'est pas daté |
+| Dernière note (série ou séance) | **masquée** | raccourcie à 120 caractères |
+
+- **Aperçu** : il est redessiné à chaque réglage. L'export n'est possible que lorsque l'image affichée correspond aux réglages en cours.
+- **Texte de remplacement** : il décrit exactement ce que montre l'image.
+- **Envoi** : l'image ne part que sur un geste, « Enregistrer l'image » ou « Partager… » (feuille de partage du système, quand l'appareil la propose). Rien n'est envoyé automatiquement.
+- **Nom du fichier** : `seuil-carte-de-rang-<rang>.png`, sans date ni pseudo.
+- **Démo** : en mode démo, la carte porte la mention « Démo · saison fictive ».
+- **Bouton prudent** : « Revenir aux réglages prudents » remet tous les choix par défaut.
+
+## 12. Où changer quoi
 
 | Fichier | Contenu |
 | --- | --- |
@@ -386,7 +408,7 @@ Les textes sont dans `config/lore.fr.json` (section `system`). La Vigie constate
 | `config/dungeons.json` | Failles et Gardiens : catégorie, rang, niveau, test, textes |
 | `config/titles.json` | Titres et conditions de déblocage |
 | `config/exercises.json` | Exercices, groupes musculaires, matériel, mode de saisie de la charge |
-| `config/lore.fr.json` | Nom de l'application et de l'entité, terminologie, textes de jeu et messages de la Vigie |
+| `config/lore.fr.json` | Nom de l'application et de l'entité, terminologie, textes de jeu, messages de la Vigie, textes de la carte de rang |
 | `config/theme.json` | Couleurs de l'interface, des rangs et des données (la couleur des courbes est validée pour le fond sombre) |
 
 Une configuration invalide est refusée au chargement, avec la liste complète des problèmes (`lib/config`).

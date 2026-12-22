@@ -4,13 +4,14 @@
  */
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ProfileForm } from '@/components/profile-form';
 import { Shell } from '@/components/shell';
 import { Button, ErrorText, Muted, Panel, Toggle, inputClass } from '@/components/ui';
 import { parseLoadInput } from '@/lib/engine';
 import { frDate, loadText } from '@/lib/client/format';
 import { useDbQuery, useMutation } from '@/lib/client/hooks';
+import { usePwaStore } from '@/lib/client/pwa';
 import { useDbStore } from '@/lib/client/store';
 import type { ImportPreview } from '@/lib/services/transfer';
 
@@ -161,6 +162,64 @@ function DisplayPanel({ profileId }: { readonly profileId: string }) {
   );
 }
 
+function megabytes(bytes: number): string {
+  return `${(bytes / 1_000_000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Mo`;
+}
+
+/** Application installable : hors ligne, installation, protection du stockage local. */
+function AppPanel() {
+  const supported = usePwaStore((s) => s.supported);
+  const offlineReady = usePwaStore((s) => s.offlineReady);
+  const version = usePwaStore((s) => s.version);
+  const installEvent = usePwaStore((s) => s.installEvent);
+  const standalone = usePwaStore((s) => s.standalone);
+  const install = usePwaStore((s) => s.install);
+  const [persisted, setPersisted] = useState<boolean | null>(null);
+  const [usage, setUsage] = useState<string | null>(null);
+  const [ios, setIos] = useState(false);
+
+  useEffect(() => {
+    setIos(/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+    void navigator.storage?.persisted?.().then(setPersisted, () => setPersisted(null));
+    void navigator.storage?.estimate?.().then((e) => setUsage(e.usage === undefined ? null : megabytes(e.usage)), () => undefined);
+  }, []);
+
+  return (
+    <Panel title="Application">
+      <p data-testid="pwa-offline">
+        Hors ligne :{' '}
+        {!supported ? 'indisponible ici (version de développement ou navigateur sans service worker)' : offlineReady ? 'prête, tout fonctionne sans réseau' : 'préparation…'}
+        {version !== null && <span className="text-xs text-[var(--muted)]"> · version {version}</span>}
+      </p>
+      <div className="mt-3">
+        {standalone ? (
+          <Muted>Installée sur cet appareil.</Muted>
+        ) : installEvent !== null ? (
+          <Button variant="primary" className="w-full" onClick={() => void install()} data-testid="install-app">
+            Installer l’application
+          </Button>
+        ) : ios ? (
+          <Muted>Sur iPhone ou iPad, dans Safari : bouton Partager, puis « Sur l’écran d’accueil ».</Muted>
+        ) : (
+          <Muted>Pour l’installer : menu du navigateur, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».</Muted>
+        )}
+      </div>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <span className="text-sm" data-testid="storage-state">
+          Stockage protégé : {persisted === null ? 'inconnu' : persisted ? 'oui' : 'non'}
+          {usage !== null && <span className="text-[var(--muted)]"> · {usage} utilisés</span>}
+        </span>
+        {persisted === false && (
+          <Button onClick={async () => setPersisted(await navigator.storage.persist())} data-testid="persist-storage">
+            Protéger
+          </Button>
+        )}
+      </div>
+      <Muted className="mt-1">Protégé, le stockage n’est pas effacé automatiquement quand l’appareil manque de place. L’export reste la seule sauvegarde.</Muted>
+    </Panel>
+  );
+}
+
 function DemoPanel() {
   const mode = useDbStore((s) => s.mode);
   const switchMode = useDbStore((s) => s.switchMode);
@@ -236,6 +295,8 @@ export default function SettingsPage() {
           </Panel>
 
           <DisplayPanel profileId={profile.id} />
+
+          <AppPanel />
 
           <Panel title="Minuteur de repos">
             <div className="flex flex-wrap items-center gap-2">

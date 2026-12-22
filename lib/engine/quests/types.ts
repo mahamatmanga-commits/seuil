@@ -81,6 +81,8 @@ export interface DailyTemplate {
   readonly type: QuestType;
   readonly slots: readonly DailySlot[];
   readonly dayTypes: readonly DayType[];
+  /** Journées où ce modèle passe avant la priorité des statistiques (la première séance, un jour de découverte). */
+  readonly firstOn?: readonly DayType[];
   readonly stats: readonly StatId[];
   /** Le niveau débloque les types de quêtes. */
   readonly minLevel: number;
