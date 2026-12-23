@@ -1,0 +1,41 @@
+# Déploiement sur Netlify : site statique (export Next.js dans out/), servi en HTTPS.
+# Le HTTPS est indispensable : sans lui, ni service worker (hors ligne) ni stockage local (OPFS).
+
+[build]
+  command = "npm run build"
+  publish = "out"
+
+[build.environment]
+  # package.json demande Node 22.12 ou plus récent.
+  NODE_VERSION = "22"
+
+# Service worker : toujours revérifié, pour que les mises à jour soient vues.
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json"
+    Cache-Control = "no-cache"
+
+# Fichiers de build à nom unique (empreinte dans le nom) : mis en cache pour de bon.
+[[headers]]
+  for = "/_next/static/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/sqlite3.wasm"
+  [headers.values]
+    Content-Type = "application/wasm"
+
+# Sur tout le site : pas de déduction de type, aucun référent transmis, capteurs coupés.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"

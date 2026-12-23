@@ -162,6 +162,18 @@ Au premier chargement de la version construite, le service worker met toute l'ap
 - **Stockage protégé** : Réglages → Application → « Protéger » demande au navigateur de ne pas effacer les données quand l'appareil manque de place. L'export reste la seule vraie sauvegarde.
 - **En développement** (`npm run dev`), le service worker n'est pas enregistré.
 
+## Mettre en ligne (Netlify)
+
+L'application doit être servie en HTTPS : sans cela, ni mode hors ligne ni stockage local. `netlify.toml` contient tout le réglage nécessaire.
+
+1. Sur netlify.com : « Add new site » → « Import an existing project » → GitHub → ce dépôt.
+2. Netlify lit `netlify.toml` : build `npm run build`, dossier publié `out`, Node 22. Rien à saisir.
+3. Chaque push sur `main` redéploie le site ; les téléphones voient alors la bannière « Mettre à jour ».
+
+Le fichier règle aussi les en-têtes : `sw.js` et le manifeste toujours revérifiés, fichiers de build à empreinte en cache longue durée, `nosniff`, aucun référent transmis, caméra, micro et position désactivés. L'adresse du site est publique, mais aucune donnée n'y transite : chaque appareil garde les siennes.
+
+GitHub Pages ne convient pas tel quel : il sert le site sous `/seuil/`, alors que l'application attend la racine du domaine.
+
 ## Carte de rang
 
 Depuis l'écran de statut, « Carte de rang » crée une image PNG de 1080 × 1350 px, sur l'appareil, avec un aperçu avant export.
